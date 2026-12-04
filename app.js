@@ -24,7 +24,11 @@ try { discoveryStorage=localStorage; } catch {}
 const discovery=createDiscovery(discoveryStorage);
 const openedProfiles=new Set(),seenResults=new Set();
 let portalAppearedAt=0,backgroundAt=0,bruAlert;
-function finaleEnabled(){const config=document.documentElement?.dataset;return config?.finale==='xvii'&&!(Date.now()<Date.parse(config.previewUntil));}
+function finaleEnabled(){
+ const config=document.documentElement?.dataset;
+ const personalPreview=Boolean(S.uid)&&S.me===config?.previewFor;
+ return config?.finale==='xvii'&&!personalPreview&&!(Date.now()<Date.parse(config.previewUntil));
+}
 const financeTabs=new Set(['contas','saldo','pagamentos','historico','fechamento']);
 let farewellOwner=null;
 const seenFarewells=new Set();
