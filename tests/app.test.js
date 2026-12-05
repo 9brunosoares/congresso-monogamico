@@ -1,4 +1,5 @@
 import {createDiscovery,DISCOVERY_OWNER,DISCOVERY_END} from '../discovery.js';
+import {xviiRankingButton} from '../farewell.js';
 import {carFor,departure,availableDay,agendaFor,votePeople,departureFor,returnActivity,RETURN_CARS,RETURN_NOTE} from '../travel.js';
 import test from 'node:test';
 import {moneyToCents,expenseCents,ledgerBalances,simplifiedTransfers,settlementsOpen,activeExpenses,canManagePayment,splitCents,closingReport,closingSnapshot,transferRows} from '../finance.js';
@@ -147,6 +148,7 @@ function ui(){
  context.returnActivity=returnActivity;
  context.nanuAgendaAccess=nanuAgendaAccess;
   context.igorAgendaAccess=igorAgendaAccess;
+ context.xviiRankingButton=xviiRankingButton;
  vm.createContext(context);vm.runInContext(code,context);return {context,nodes,html,events,timers};
 }
 

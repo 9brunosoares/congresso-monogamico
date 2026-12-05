@@ -1,4 +1,4 @@
-import {playFarewell,farewellScreen} from './farewell.js?v=20261123g';
+import {playFarewell,farewellScreen,xviiRankingButton} from './farewell.js?v=20261204b';
 import {carFor,departure,availableDay,agendaFor,votePeople,departureFor,returnActivity} from './travel.js?v=20261122d';
 import {prepareReportPhoto} from './report-photo.js';
 import {moneyToCents,expenseCents,ledgerBalances,simplifiedTransfers,settlementsOpen,activeExpenses,canManagePayment,splitCents,closingReport,closingSnapshot,transferRows} from './finance.js?v=20261120e';
@@ -66,6 +66,17 @@ async function showWrapped(){
  wrapped=openWrapped({id,rank:index+1,points:rows[index].s,loadEmoji:loadWrappedEmoji,onClose:()=>{wrapped=null;document.querySelector('[data-open-wrapped]')?.focus();}});
 }
 let congressReview=null;
+let xviiRanking=null;
+async function showXviiRanking(){
+ const {me:who,uid}=S;
+ if(!uid||!P[who]||xviiRanking)return;
+ const {openXviiRanking}=await import('./xvii-ranking.js?v=20261204b');
+ if(S.uid!==uid||S.me!==who||xviiRanking)return;
+ xviiRanking=openXviiRanking({who,uid,onClose:()=>{
+  xviiRanking=null;
+  document.querySelector('[data-open-xvii-ranking]')?.focus({preventScroll:true});
+ }});
+}
 async function showCongressReview(){
  if(congressReview||!S.me)return;const owner=S.me,uid=S.uid;
  const {openCongressReview}=await import('./congress-review.js?v=20261122p');
@@ -367,6 +378,7 @@ function viewInicio(){
     <button class="next-agenda" data-go="programa" type="button">Agenda <span aria-hidden="true">↗</span></button>
   </section>` : `<section class="card next congress-farewell"><div class="eyebrow">Congresso encerrado</div><h2>Até o XVII.</h2><p>Como foi pra você? Conte pra COMORG.</p><button class="btn seal block" id="congressReview" type="button" aria-haspopup="dialog">Avalie o Congresso <span aria-hidden="true">↗</span></button><small>Pesquisa anônima</small></section>`}
 
+  ${xviiRankingButton('xvii-home-launch')}
   ${homeShortcuts()}
   ${homeChacara()}
 
@@ -968,6 +980,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#exitFinaleAccount')){const b=e.target.closest('button');void act(b,()=>backend.logout());return;}
  if(e.target.closest('#simulateTrip')){simulateTrip();return;}
  if(e.target.closest('[data-open-wrapped]')){void showWrapped().catch(()=>toast('Não foi possível abrir o Wrapped. Tente novamente.'));return;}
+ if(e.target.closest('[data-open-xvii-ranking]')){void showXviiRanking().catch(()=>toast('Não foi possível abrir o ranking. Tente novamente.'));return;}
  if(e.target.closest('#congressReview')){void showCongressReview().catch(()=>toast('Não foi possível abrir a pesquisa. Tente novamente.'));return;}
  if(e.target.closest('#nanuPollLink')){void showNanuPoll();return;}
  if(e.target.closest('#igorPollLink')){void showIgorPoll();return;}
@@ -1016,6 +1029,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 render();
 backend.start(data=>{
+ if(S.uid!==data.uid)xviiRanking?.close();
  const chat=$('#chatIn'),draft=chat?.value,focused=document.activeElement===chat,position=chat?.selectionStart;
  const previous=S.me,wasReady=S.ready;S=data;if(previous!==S.me){wrapped?.close();if(farewellOwner){farewellOwner=null;tab='inicio';document.querySelector('.finale-transition')?.remove();}congressReview?.close();congressReview=null;travelMap?.close();dailyQuiz?.close();dailyQuiz=null;nanuPoll?.close();nanuPoll=null;igorPoll?.close();igorPoll=null;presentationRanking?.close();presentationRanking=null;loginPerson=null;enterChat=tab==='fofoca';qDraft={};chatColors.reset();}
  if(S.ready&&S.me&&(!wasReady||previous!==S.me)&&!document.hidden)void backend.recordPilotUsage?.('open');

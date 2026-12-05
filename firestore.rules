@@ -57,6 +57,9 @@ rules_version = '2';
 // Contadores e marcador são atualizados na mesma transação (dois documentos).
 // querido/{diaSP}/voters/{uid}: SOMENTE voted:true. Somente o próprio lê.
 // DiaSP é o número inteiro de dias desde epoch, descontando UTC-3.
+// xviiRanking/main: {voters:int1..13,sums:map com os 13 totais inteiros} após o primeiro voto.
+// xviiRankingBallots/{apelido}: {order:permutação dos 13 IDs,createdAt:timestamp}, só o titular lê.
+// Voto único e imutável, pareado à soma das posições. Só quem votou lê o agregado.
 service cloud.firestore {
  match /databases/{database}/documents {
   function ids() { return ['bruno', 'ob', 'luan', 'igor', 'pig', 'pelado', 'gherardi', 'nanu', 'sadano', 'ibrahim', 'cadu', 'diogo', 'felipe']; }
@@ -949,6 +952,57 @@ service cloud.firestore {
    allow create: if isMember() && isOwner(uid) && only(request.resource.data,['voted']) && request.resource.data.voted == true
     && getAfter(reviewPath()).data.voters == (exists(reviewPath()) ? get(reviewPath()).data.voters+1 : 1);
    allow list, update, delete: if false;
+  }
+
+  // Ranking XVII: voto privado imutável e apuração coletiva em um único batch.
+  function xviiRankingPath() { return /databases/$(database)/documents/xviiRanking/main; }
+  function xviiBallotPath(id) { return /databases/$(database)/documents/xviiRankingBallots/$(id); }
+  function xviiEmptyRanking() { return {'voters':0,'sums':{}}; }
+  function validXviiBallot(d) {
+   return only(d,['order','createdAt']) && fresh(d) && d.order is list
+    && d.order.size() == ids().size() && d.order.toSet().size() == ids().size()
+    && d.order.hasOnly(ids());
+  }
+  function validXviiScore(sums, before, id, points) {
+   return sums[id] is int && sums[id] == before.get(id,0) + points;
+  }
+  function validXviiRanking(d,before,ballot) {
+   let order=ballot.order;
+   let sums=d.sums;
+   let old=before.sums;
+   return only(d,['voters','sums']) && d.voters is int && d.voters == before.voters+1
+    && d.voters <= ids().size() && sums is map && only(sums,ids()) && validXviiBallot(ballot)
+    && validXviiScore(sums,old,order[0],12)
+    && validXviiScore(sums,old,order[1],11)
+    && validXviiScore(sums,old,order[2],10)
+    && validXviiScore(sums,old,order[3],9)
+    && validXviiScore(sums,old,order[4],8)
+    && validXviiScore(sums,old,order[5],7)
+    && validXviiScore(sums,old,order[6],6)
+    && validXviiScore(sums,old,order[7],5)
+    && validXviiScore(sums,old,order[8],4)
+    && validXviiScore(sums,old,order[9],3)
+    && validXviiScore(sums,old,order[10],2)
+    && validXviiScore(sums,old,order[11],1)
+    && validXviiScore(sums,old,order[12],0);
+  }
+  function xviiRankingSubmission(before) {
+   let ballot=xviiBallotPath(personId());
+   return isMember() && !exists(ballot)
+    && validXviiRanking(request.resource.data,before,getAfter(ballot).data);
+  }
+  match /xviiRankingBallots/{id} {
+   allow get: if isMember() && id == personId();
+   allow create: if isMember() && id == personId()
+    && validXviiRanking(getAfter(xviiRankingPath()).data,
+     exists(xviiRankingPath()) ? get(xviiRankingPath()).data : xviiEmptyRanking(),request.resource.data);
+   allow list, update, delete: if false;
+  }
+  match /xviiRanking/{id} {
+   allow get: if id == 'main' && isMember() && exists(xviiBallotPath(personId()));
+   allow create: if id == 'main' && xviiRankingSubmission(xviiEmptyRanking());
+   allow update: if id == 'main' && xviiRankingSubmission(resource.data);
+   allow list, delete: if false;
   }
 
   match /{document=**} { allow read, write: if false; }
