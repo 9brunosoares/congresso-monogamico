@@ -1,5 +1,8 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Identidade da Larica nas instalações antigas (10/12/2026)
+- O HTML referencia `manifest.webmanifest` no mesmo endereço da instalação do Congresso. O endereço inicial segue `./` e os nomes e ícones do manifesto já são da Larica. O Chrome decide quando oferece a atualização da identidade. No iPhone, para trocar um ícone antigo, remova-o e adicione a versão atual pelo Safari.
+
 ## Decola na Larica (10/12/2026)
 - Front-end `20261210o`: **Decola** tem um card nativo na aba Jogos e abre o original em outra aba. O site rejeita incorporação por `frame-ancestors 'none'` e `X-Frame-Options: DENY`, conferido em Chromium e WebKit.
 
