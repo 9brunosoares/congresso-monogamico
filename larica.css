@@ -118,6 +118,7 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-found-history {margin-top:20px}
 .lc-protocol {font-family:var(--f-mono);color:var(--lc-purple);letter-spacing:.06em}
 .lc-found-photo {width:100%;max-height:360px;object-fit:contain;background:#e9dfcb;border-radius:10px}
+.lc-found-photo-legacy {display:block;width:min(100%,288px);max-height:none;aspect-ratio:3/4;object-fit:cover;margin-inline:auto}
 .lc-poll-options {display:grid;gap:8px}
 .lc-poll-options button {text-align:left;overflow-wrap:anywhere}
 .lc-poll-option {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:#fff9eb;border:1px solid var(--lc-line);border-radius:10px;padding:9px 12px;overflow-wrap:anywhere}

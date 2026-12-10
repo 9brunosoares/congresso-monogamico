@@ -104,7 +104,7 @@ export function laricaData(who, uid) {
       return batch.commit();
     },
     foundItems(next,error) {
-      return watch(query(list('foundItems'),orderBy('number','desc')),snap=>next(records(snap)),error);
+      return watch(query(list('foundItems'),orderBy('createdAt','desc')),snap=>next(records(snap)),error);
     },
     foundItem(id,next,error) {
       return watch(ref('foundItems',id),snap=>next(snap.data()),error);

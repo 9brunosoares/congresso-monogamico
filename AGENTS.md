@@ -1,5 +1,8 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Protocolos históricos do Achados e Perdidos (10/12/2026)
+- Front-end `20261210p`: itens históricos do WhatsApp usam `legacy:true` e exibem o número original. A sequência LSC fica independente em `foundSettings/protocol`. A lista usa a data original de publicação e a foto histórica é enquadrada na ficha. Protocolos 157–161 fornecidos por Bru, originalmente publicados por Igor.
+
 ## Identidade da Larica nas instalações antigas (10/12/2026)
 - O HTML referencia `manifest.webmanifest` no mesmo endereço da instalação do Congresso. O endereço inicial segue `./` e os nomes e ícones do manifesto já são da Larica. O Chrome decide quando oferece a atualização da identidade. No iPhone, para trocar um ícone antigo, remova-o e adicione a versão atual pelo Safari.
 
