@@ -89,7 +89,25 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-home-links button {display:flex;justify-content:space-between;align-items:center;gap:5px;text-align:left;padding:12px;min-height:56px}
 .lc-home-links .lc-home-chat {background:#efd6f6;border-color:#d8aadf}
 .lc-home-links .lc-home-games {background:#fff0a8;border-color:#dfbd5f}
+.lc-home-links .lc-home-found {grid-column:1 / -1;background:#e1ecce;border-color:#b7c89e}
 .lc-home-links span {flex:none}
+.lc-page .lc-found-card {background:#eff3e3;border-color:#b7c89e}
+.lc-page .lc-poll-card {background:#f1e2f7;border-color:#cbb0d4}
+.lc-home-notices {display:grid;gap:8px}
+.lc-home-notices .lc-event {margin:0}
+.lc-found-back {margin-bottom:16px}
+.lc-found-history {margin-top:20px}
+.lc-protocol {font-family:var(--f-mono);color:var(--lc-purple);letter-spacing:.06em}
+.lc-found-photo {width:100%;max-height:360px;object-fit:contain;background:#e9dfcb;border-radius:10px}
+.lc-poll-options {display:grid;gap:8px}
+.lc-poll-options button {text-align:left;overflow-wrap:anywhere}
+.lc-poll-option {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:#fff9eb;border:1px solid var(--lc-line);border-radius:10px;padding:9px 12px;overflow-wrap:anywhere}
+.lc-poll-option small {color:var(--lc-purple);font-weight:700}
+.lc-poll-option progress {width:100%;height:10px;grid-column:1/-1;accent-color:var(--lc-purple)}
+.lc-stage-rsvp {margin-bottom:16px}
+[data-chat-polls]:not(:empty) {margin-bottom:14px}
+[data-chat-polls] summary,.lc-found-history summary {cursor:pointer;color:var(--lc-purple);font-weight:700}
+.lc-trunfo-frame {display:block;width:100%;height:clamp(350px,62dvh,740px);border:0;border-radius:12px;background:#20152a}
 .lc-calendar {padding:12px 8px 8px;border:1px solid #ccb9cf;border-radius:16px;background:#fff9ee;margin-top:14px}
 .lc-calendar-nav {display:grid;grid-template-columns:44px 1fr 44px;justify-items:center;align-items:center;padding:0 2px}
 .lc-calendar-nav [data-month] {width:44px;font-size:25px;padding:0;color:var(--lc-purple)}
@@ -154,6 +172,7 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-compose {position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;background:var(--lc-page);padding:8px 0}
 .lc-compose p {grid-column:1/-1}
 .lc-page .lc-game {text-align:left;background:var(--lc-purple);color:#fff9eb;border:0;border-radius:14px;padding:20px;display:grid;gap:12px}
+.lc-page .lc-trunfo-game {background:#24493e}
 .lc-game strong {font:800 32px/1 'Bricolage Grotesque',sans-serif}
 .lc-game-emblem {font-size:53px;line-height:1;color:var(--lc-yellow)}
 .lc-game>span:last-child {color:var(--lc-yellow);font-weight:800}

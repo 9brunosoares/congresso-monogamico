@@ -1,8 +1,9 @@
-import {laricaData} from './larica-data.js?v=20261209b';
-import {plannerView} from './larica-agenda.js?v=20261210b';
+import {laricaData} from './larica-data.js?v=20261210h';
+import {plannerView} from './larica-agenda.js?v=20261210h';
 import {financeView} from './larica-finance.js?v=20261209b';
-import {chatView,rankingView} from './larica-social.js?v=20261210d';
-import {gamesView} from './larica-games.js?v=20261210g';
+import {chatView,rankingView} from './larica-social.js?v=20261210h';
+import {gamesView} from './larica-games.js?v=20261210h';
+import {foundView} from './larica-found.js?v=20261210h';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
 
 export {openProfile};
@@ -51,7 +52,8 @@ export function mountLarica(root,{who,uid,onLogout}) {
     const views={
       home:()=>plannerView(content,api,who,photos,attach,'home'),
       agenda:()=>plannerView(content,api,who,photos,attach,'agenda'),
-      chat:()=>chatView(content,api,scroller),
+      chat:()=>chatView(content,api,scroller,who,attach),
+      found:()=>foundView(content,api,who,attach),
       finance:()=>financeView(content,api,who,attach),
       ranking:()=>rankingView(content,api,who,uid,photos),
       games:()=>gamesView(content,api,who,scroller),
@@ -67,7 +69,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
     } catch(error) {
       viewFailed=true;
       console.error(error);
-      const label=navigation.find(([id])=>id===section)[1];
+      const label=navigation.find(([id])=>id===section)?.[1]||'Achados e Perdidos';
       content.innerHTML=`<h2>${esc(label)}</h2><p role="alert">Não foi possível abrir esta tela.</p>
         <button class="lc-primary" type="button">Tentar novamente</button>`;
       content.querySelector('button').onclick=()=>activate(section);
@@ -81,7 +83,9 @@ export function mountLarica(root,{who,uid,onLogout}) {
     const section=event.target.closest('[data-open-section]')?.dataset.openSection;
     if(!section)return;
     activate(section);
-    root.querySelector('[aria-current="page"]').focus({preventScroll:true});
+    const destination=root.querySelector('[aria-current="page"]')||main.querySelector('h2');
+    if(section==='found')destination?.setAttribute('tabindex','-1');
+    destination?.focus({preventScroll:true});
   });
   profile.onclick=()=>attach(openProfile(api,who,onLogout));
   activate('home');

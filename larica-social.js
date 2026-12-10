@@ -1,14 +1,32 @@
 import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209b';
 import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209b';
+import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210h';
 
-export function chatView(container,api,scroller) {
+export function chatView(container,api,scroller,who,attach) {
   container.innerHTML=`<h2>Chat anônimo</h2><button type="button" data-older hidden>Ver mensagens anteriores</button>
-    <ol class="lc-chat"></ol><form class="lc-compose"><input name="message" aria-label="Mensagem anônima" autocomplete="off" required maxlength="280" placeholder="Manda a boa…">
+    <ol class="lc-chat"></ol><div data-chat-polls></div><div class="lc-actions">
+    <button type="button" data-new-poll>Abrir votação</button><button type="button" data-fariam>Fariam?</button></div>
+    <form class="lc-compose"><input name="message" aria-label="Mensagem anônima" autocomplete="off" required maxlength="280" placeholder="Manda a boa…">
     <button class="lc-primary" type="submit">Enviar</button><p role="status"></p></form>`;
   const list=container.querySelector('ol'), form=container.querySelector('form'), status=form.querySelector('[role=status]');
   const olderButton=container.querySelector('[data-older]');
-  let head=[], archive=new Map(), owned=new Set(), cursor, more=false, closed=false;
+  const pollsSlot=container.querySelector('[data-chat-polls]');
+  let head=[], archive=new Map(), owned=new Set(), cursor, more=false, closed=false, polls=[];
   const report=error=>showError(status,error);
+  container.querySelector('[data-new-poll]').onclick=()=>newPoll(api,'chat',attach);
+  container.querySelector('[data-fariam]').onclick=()=>newPoll(api,'chat',attach,true);
+  pollsSlot.onclick=event=>{
+    const id=event.target.closest('[data-poll]')?.dataset.poll;
+    const row=polls.find(poll=>poll.id===id);
+    if(row)openPoll(row,api,'chat',who,attach);
+  };
+  const stopPolls=api.polls('chat',rows=>{
+    polls=rows;
+    const previous=pollsSlot.querySelector('details')?.open;
+    pollsSlot.innerHTML=rows.length?pollCard(rows[0]):'';
+    if(rows.length>1)pollsSlot.insertAdjacentHTML('beforeend',`<details ${previous?'open':''}><summary>Votações anteriores</summary>
+      ${rows.slice(1).map(pollCard).join('')}</details>`);
+  },report);
   function draw() {
     const messages=[...new Map([...archive,...head.map(row=>[row.id,row])]).values()]
       .sort((a,b)=>(a.createdAt?.toMillis?.()??Infinity)-(b.createdAt?.toMillis?.()??Infinity));
@@ -43,7 +61,7 @@ export function chatView(container,api,scroller) {
     head=value;draw();
     if(atBottom)scroller.scrollTop=scroller.scrollHeight;
   },report);
-  return ()=>{closed=true;stopOwned();stopChat();};
+  return ()=>{closed=true;stopOwned();stopChat();stopPolls();};
 }
 
 export function rankingView(container,api,who,uid,photos) {

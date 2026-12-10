@@ -1,6 +1,14 @@
 import {showError} from './larica-ui.js?v=20261209b';
 
 const THIAGA_URL='https://9brunosoares.github.io/super-thiaga-world/';
+const TRUNFO_URL='https://super-trunfo-larica.bruno-soares-09.chatgpt.site/';
+
+function mountTrunfo(container) {
+  container.innerHTML=`<iframe class="lc-trunfo-frame" title="Super Trunfo da Larica" src="${TRUNFO_URL}"
+    sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+    <a class="lc-event-url" href="${TRUNFO_URL}" target="_blank" rel="noopener noreferrer">Abrir em outra janela ↗</a>`;
+  return ()=>container.replaceChildren();
+}
 
 function mountThiaga(container) {
   container.innerHTML=`
@@ -60,6 +68,9 @@ export function gamesView(container,api,who,scroller) {
     <button class="lc-game lc-can-game" type="button" data-game="latinhas">
       <span class="lc-can-icon" aria-hidden="true"></span><strong>Peguem suas latinhas!</strong><span>Jogar <span aria-hidden="true">→</span></span>
     </button>
+    <button class="lc-game lc-trunfo-game" type="button" data-game="trunfo">
+      <span class="lc-game-emblem" aria-hidden="true">▤</span><strong>Super Trunfo da Larica</strong><span>Jogar <span aria-hidden="true">→</span></span>
+    </button>
     </div><p role="status"></p>`;
   let stopGame,closed=false,opening=false;
   async function open(game) {
@@ -68,7 +79,7 @@ export function gamesView(container,api,who,scroller) {
     const status=container.querySelector('[role=status]');
     try {
       status.textContent='Abrindo o jogo…';
-      const mount=game==='latinhas'?(await import('./latinhas.js?v=20261210g')).mountLatinhas:mountThiaga;
+      const mount=game==='latinhas'?(await import('./latinhas.js?v=20261210g')).mountLatinhas:game==='trunfo'?mountTrunfo:mountThiaga;
       if(closed)return;
       container.innerHTML=`<section class="lc-playroom">
         <div class="lc-game-nav"><button type="button" data-open-section="games">← Voltar aos jogos</button></div>

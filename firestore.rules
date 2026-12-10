@@ -1010,6 +1010,9 @@ service cloud.firestore {
    allow list, delete: if false;
   }
 
+  // Larica: eventos com etapas opcionais e RSVP por etapa. Enquetes com
+  // agregado público no clube e comprovante privado por UID. Achados com
+  // protocolo sequencial, foto opcional e uma reivindicação por vez.
   match /larica/club {
    function stamp(d) { return d.updatedAt is timestamp && d.updatedAt == request.time; }
    function image(d) {
@@ -1032,12 +1035,13 @@ service cloud.firestore {
    function liveEvent(d) { return mapAvailable(d) && request.time.toMillis() >= d.start; }
    function validEvent(d) {
     return d.keys().hasAll(['title','start','place','note','by','cancelled','updatedAt'])
-     && d.keys().hasOnly(['title','start','place','note','by','cancelled','updatedAt','withMap','end','url'])
+     && d.keys().hasOnly(['title','start','place','note','by','cancelled','updatedAt','withMap','end','url','stages','proposal'])
      && text(d.title,120) && optionalText(d.place,160) && optionalText(d.note,600)
      && validEventUrl(d.get('url',''))
      && d.start is int && d.start > 0 && d.start < 4133980800000
      && d.get('withMap',false) is bool
      && (d.get('end',null) == null ? !d.get('withMap',false) : d.end is int && d.end > d.start && d.end < 4133980800000)
+     && validLabels(d.get('stages',[]))
      && d.by in clubIds() && d.cancelled is bool && stamp(d);
    }
    function validEventUrl(url) {
@@ -1047,14 +1051,15 @@ service cloud.firestore {
    match /events/{id} {
     allow read: if isClubMember();
     allow create: if isClubMember() && validEvent(request.resource.data)
-     && request.resource.data.by == personId() && request.resource.data.cancelled == false;
+     && request.resource.data.by == personId() && request.resource.data.cancelled == false
+     && validEventProposal(id,request.resource.data);
     allow update: if isClubMember() && resource.data.by == personId()
      && request.resource.data.by == resource.data.by && resource.data.cancelled == false
+     && request.resource.data.get('proposal','') == resource.data.get('proposal','')
      && validEvent(request.resource.data);
     match /rsvps/{person} {
      allow read: if isClubMember() && activeEvent(id);
-     allow create, update: if isClubMember() && person == personId() && activeEvent(id)
-      && only(request.resource.data,['going','updatedAt']) && request.resource.data.going is bool && stamp(request.resource.data);
+     allow create, update: if isClubMember() && person == personId() && validRsvp(get(eventPath(id)).data,request.resource.data);
     }
     match /maps/{mapId} {
      allow get: if mapId == 'floor' && isClubMember() && mapAvailable(get(eventPath(id)).data);
@@ -1065,6 +1070,108 @@ service cloud.firestore {
      allow read: if isClubMember() && liveEvent(get(eventPath(id)).data);
      allow create, update: if isClubMember() && person == personId() && liveEvent(get(eventPath(id)).data)
       && validLocation(request.resource.data,id);
+    }
+   }
+   function validLabels(labels) {
+    return labels is list && labels.size() <= 6 && labels.toSet().size() == labels.size()
+     && (labels.size() < 1 || text(labels[0],80))
+     && (labels.size() < 2 || text(labels[1],80))
+     && (labels.size() < 3 || text(labels[2],80))
+     && (labels.size() < 4 || text(labels[3],80))
+     && (labels.size() < 5 || text(labels[4],80))
+     && (labels.size() < 6 || text(labels[5],80));
+   }
+   function validRsvp(event,d) {
+    let stages = event.get('stages',[]);
+    return event.cancelled == false && d.going is bool && stamp(d)
+     && (stages.size() == 0 ? only(d,['going','updatedAt'])
+         : only(d,['going','updatedAt','stages']) && validLabels(d.stages)
+           && d.stages.hasOnly(stages) && d.going == (d.stages.size() > 0));
+   }
+   function pollPath(scope,id) { return /databases/$(database)/documents/larica/club/votings/$(scope)/polls/$(id); }
+   function votePath(scope,id,uid) { return /databases/$(database)/documents/larica/club/votings/$(scope)/polls/$(id)/votes/$(uid); }
+   function validEventProposal(event,d) {
+    let proposal = d.get('proposal','');
+    return !('proposal' in d) || (text(proposal,40) && event == 'proposta-'+proposal
+     && get(pollPath('agenda',proposal)).data.event == ''
+     && getAfter(pollPath('agenda',proposal)).data.event == event
+     && getAfter(pollPath('agenda',proposal)).data.by == personId());
+   }
+   function validPoll(scope,d) {
+    return only(d,['question','choices','counts','total','by','event','createdAt'])
+     && text(d.question,160) && validLabels(d.choices) && d.choices.size() >= 2
+     && d.counts == {} && d.total == 0 && d.event == '' && fresh(d)
+     && d.by == (scope == 'agenda' ? personId() : '');
+   }
+   function voteDelta(before,after,choice) {
+    let indexes = {'a':0,'b':1,'c':2,'d':3,'e':4,'f':5};
+    return before.event == '' && before.total < clubIds().size()
+     && choice in indexes && indexes[choice] < before.choices.size()
+     && after.diff(before).affectedKeys().hasOnly(['counts','total'])
+     && after.total == before.total + 1 && after.counts is map
+     && after.counts.diff(before.counts).affectedKeys().hasOnly([choice])
+     && after.counts[choice] == before.counts.get(choice,0) + 1;
+   }
+   function convertProposal(id,before,after) {
+    let event = 'proposta-'+id;
+    return before.by == personId() && before.event == '' && after.event == event
+     && after.diff(before).affectedKeys().hasOnly(['event'])
+     && !exists(eventPath(event)) && getAfter(eventPath(event)).data.proposal == id
+     && getAfter(eventPath(event)).data.by == personId();
+   }
+   match /votings/{scope}/polls/{id} {
+    function validScope() { return scope in ['agenda','chat']; }
+    allow read: if validScope() && isClubMember();
+    allow create: if validScope() && isClubMember() && validPoll(scope,request.resource.data);
+    allow update: if validScope() && isClubMember() && (
+     (scope == 'agenda' && convertProposal(id,resource.data,request.resource.data))
+     || (!exists(votePath(scope,id,request.auth.uid))
+      && voteDelta(resource.data,request.resource.data,getAfter(votePath(scope,id,request.auth.uid)).data.choice)));
+    match /votes/{uid} {
+     allow get: if validScope() && isClubMember() && isOwner(uid);
+     allow create: if validScope() && isClubMember() && isOwner(uid)
+      && only(request.resource.data,['choice'])
+      && voteDelta(get(pollPath(scope,id)).data,getAfter(pollPath(scope,id)).data,request.resource.data.choice);
+    }
+   }
+   function foundPath(id) { return /databases/$(database)/documents/larica/club/foundItems/$(id); }
+   function protocolPath() { return /databases/$(database)/documents/larica/club/foundSettings/protocol; }
+   function validProtocol(d,previous) {
+    return only(d,['number','item']) && d.number is int && d.number == previous + 1
+     && text(d.item,40) && !exists(foundPath(d.item))
+     && getAfter(foundPath(d.item)).data.number == d.number
+     && getAfter(foundPath(d.item)).data.by == personId();
+   }
+   match /foundSettings/protocol {
+    allow get: if isClubMember();
+    allow create: if isClubMember() && validProtocol(request.resource.data,0);
+    allow update: if isClubMember() && validProtocol(request.resource.data,resource.data.number);
+   }
+   match /foundItems/{id} {
+    function photoPath() { return /databases/$(database)/documents/larica/club/foundItems/$(id)/photos/main; }
+    function validItem(d) {
+     let counter = getAfter(protocolPath()).data;
+     return only(d,['number','title','place','note','by','claim','returned','hasPhoto','createdAt'])
+      && fresh(d) && d.by == personId() && d.claim == '' && d.returned == false
+      && text(d.title,80) && text(d.place,120) && optionalText(d.note,300)
+      && d.number is int && counter.number == d.number && counter.item == id
+      && d.hasPhoto is bool && d.hasPhoto == existsAfter(photoPath());
+    }
+    function validItemUpdate(before,after) {
+     let changes = after.diff(before).affectedKeys();
+     return !before.returned && (
+      (before.by == personId() && after.returned == true && changes.hasOnly(['returned']))
+      || (before.by != personId() && changes.hasOnly(['claim'])
+          && (before.claim == '' && after.claim == personId() || before.claim == personId() && after.claim == '')));
+    }
+    allow read: if isClubMember();
+    allow create: if isClubMember() && validItem(request.resource.data);
+    allow update: if isClubMember() && validItemUpdate(resource.data,request.resource.data);
+    match /photos/main {
+     allow get: if isClubMember();
+     allow create: if isClubMember() && image(request.resource.data)
+      && !exists(foundPath(id)) && getAfter(foundPath(id)).data.by == personId()
+      && getAfter(foundPath(id)).data.hasPhoto == true;
     }
    }
    function validLocation(d,event) {

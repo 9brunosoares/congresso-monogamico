@@ -1,6 +1,6 @@
 import {getApp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
 import {getAuth, updatePassword} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
-import {getFirestore, collection, doc, getDocFromServer, getDocs, setDoc, updateDoc, addDoc, onSnapshot, query, orderBy, limit, startAfter, runTransaction, writeBatch, increment, serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
+import {getFirestore, collection, doc, getDocFromServer, getDocs, setDoc, updateDoc, addDoc, onSnapshot, query, where, orderBy, limit, startAfter, runTransaction, writeBatch, increment, serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 import {validatePin} from './shared.js?v=20261122e';
 import {clubScores, CLUB_IDS} from './larica-model.js?v=20261209a';
 import {normalizePix} from './pix.js?v=20261107c';
@@ -56,8 +56,14 @@ export function laricaData(who, uid) {
     agenda(next,error) {
       return watch(query(list('events'),orderBy('start')), snap => next(records(snap)), error);
     },
-    saveEvent(values, previous) {
+    saveEvent(values, previous, proposal) {
       online();
+      if (proposal) {
+        const batch=writeBatch(db), eventId='proposta-'+proposal;
+        batch.set(ref('events',eventId),{...values,by:who,cancelled:false,updatedAt:serverTimestamp(),proposal});
+        batch.update(ref('votings','agenda','polls',proposal),{event:eventId});
+        return batch.commit();
+      }
       if (!previous) return addDoc(list('events'), {...values, by:who, cancelled:false, updatedAt:serverTimestamp()});
       return runTransaction(db, async tx => {
         const event = ref('events',previous.id), last = (await tx.get(event)).data();
@@ -67,7 +73,64 @@ export function laricaData(who, uid) {
       });
     },
     rsvps(id,next,error) { return watch(list('events',id,'rsvps'), snap=>next(records(snap)),error); },
-    setRsvp(id,going) { online(); return setDoc(ref('events',id,'rsvps',who),{going,updatedAt:serverTimestamp()}); },
+    setRsvp(id,going,stages) {
+      online();
+      return setDoc(ref('events',id,'rsvps',who),{going,...(stages?{stages}:{}),updatedAt:serverTimestamp()});
+    },
+    polls(scope,next,error) {
+      const target=list('votings',scope,'polls');
+      const source=scope==='agenda'?query(target,where('event','==','')):query(target,orderBy('createdAt','desc'),limit(20));
+      return watch(source,snap=>next(records(snap).sort((a,b)=>(b.createdAt?.toMillis()||0)-(a.createdAt?.toMillis()||0))),error);
+    },
+    poll(scope,id,next,error) {
+      return watch(ref('votings',scope,'polls',id),snap=>next(snap.data()),error);
+    },
+    pollReceipt(scope,id,next,error) {
+      return watch(ref('votings',scope,'polls',id,'votes',uid),snap=>next(snap.data()?.choice??null),error);
+    },
+    createPoll(scope,question,choices) {
+      online();
+      return addDoc(list('votings',scope,'polls'),{
+        question,choices,counts:{},total:0,by:scope==='agenda'?who:'',event:'',createdAt:serverTimestamp(),
+      });
+    },
+    votePoll(scope,id,choice) {
+      online();
+      const batch=writeBatch(db);
+      batch.set(ref('votings',scope,'polls',id,'votes',uid),{choice});
+      batch.update(ref('votings',scope,'polls',id),{['counts.'+choice]:increment(1),total:increment(1)});
+      return batch.commit();
+    },
+    foundItems(next,error,recent=false) {
+      return watch(recent?query(list('foundItems'),where('returned','==',false)):query(list('foundItems'),orderBy('number','desc')),
+        snap=>next(records(snap).sort((a,b)=>b.number-a.number)),error);
+    },
+    foundItem(id,next,error) {
+      return watch(ref('foundItems',id),snap=>next(snap.data()),error);
+    },
+    async foundPhoto(id) {
+      user();
+      return (await getDocFromServer(ref('foundItems',id,'photos','main'))).data()?.image;
+    },
+    registerFoundItem(title,place,note,image) {
+      online();
+      const item=doc(list('foundItems')),counter=ref('foundSettings','protocol');
+      return runTransaction(db,async tx=>{
+        const number=((await tx.get(counter)).data()?.number||0)+1;
+        online();
+        tx.set(counter,{number,item:item.id});
+        tx.set(item,{number,title,place,note,by:who,claim:'',returned:false,hasPhoto:!!image,createdAt:serverTimestamp()});
+        if(image)tx.set(ref('foundItems',item.id,'photos','main'),{image,updatedAt:serverTimestamp()});
+      });
+    },
+    claimFoundItem(id,claim) {
+      online();
+      return updateDoc(ref('foundItems',id),{claim:claim?who:''});
+    },
+    returnFoundItem(id) {
+      online();
+      return updateDoc(ref('foundItems',id),{returned:true});
+    },
     map(id,next,error) { return watch(ref('events',id,'maps','floor'),snap=>next(snap.data()),error); },
     saveMap(id,image) { online(); return setDoc(ref('events',id,'maps','floor'),{image,updatedAt:serverTimestamp()}); },
     locations(id,next,error) { return watch(list('events',id,'locations'),snap=>next(records(snap)),error); },

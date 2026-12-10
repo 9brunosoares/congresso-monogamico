@@ -111,6 +111,61 @@ const {context} = require('./firebase-context.cjs');
   check('ranking de latinhas para membros',{relative:canPath,method:'list'});
   check('ranking de latinhas fechado a visitantes',{who:null,relative:canPath,method:'list',allow:false});
 
+  const staged={...eventData,stages:['Esquenta','Festa']},rsvp=event+'/rsvps/caio';
+  check('evento com etapas',{relative:event,data:staged});
+  check('etapas repetidas',{relative:event,data:{...staged,stages:['Festa','Festa']},allow:false});
+  check('presença apenas na festa',{relative:rsvp,data:{going:true,stages:['Festa'],updatedAt:now},mocks:[parentFor(staged)]});
+  check('presença em etapa inexistente',{relative:rsvp,data:{going:true,stages:['After'],updatedAt:now},mocks:[parentFor(staged)],allow:false});
+  check('presença divergente',{relative:rsvp,data:{going:false,stages:['Festa'],updatedAt:now},mocks:[parentFor(staged)],allow:false});
+  const poll='/votings/agenda/polls/p', chatPoll='/votings/chat/polls/p', vote=poll+'/votes/caio-uid';
+  const question={question:'Bora?',choices:['Sexta','Sábado'],counts:{},total:0,by:'caio',event:'',createdAt:now};
+  const nextQuestion={...question,counts:{b:1},total:1};
+  const pairedVote=[
+    mock('get',club+poll,{data:question}),mock('getAfter',club+poll,{data:nextQuestion}),
+    mock('getAfter',club+vote,{data:{choice:'b'}}),mock('exists',club+vote,false)
+  ];
+  check('proposta de rolê',{relative:poll,data:question});
+  check('proposta no escopo incorreto',{relative:poll.replace('/agenda/','/outro/'),data:question,allow:false});
+  check('votação do chat sem autor no documento',{relative:chatPoll,data:{...question,by:''}});
+  check('votação do chat com autor público',{relative:chatPoll,data:question,allow:false});
+  check('votação fora do clube',{who:'sadano',relative:poll,method:'list',allow:false});
+  check('comprovante só do titular',{relative:vote,who:'thiaga',method:'get',allow:false});
+  check('voto pareado',{relative:vote,data:{choice:'b'},mocks:pairedVote});
+  check('agregado pareado',{relative:poll,method:'update',before:question,data:nextQuestion,mocks:pairedVote});
+  check('contagem inflada',{relative:poll,method:'update',before:question,data:{...nextQuestion,total:2},mocks:pairedVote,allow:false});
+  check('contagem em outra opção',{relative:poll,method:'update',before:question,data:{...nextQuestion,counts:{a:1,b:1}},mocks:pairedVote,allow:false});
+  check('segunda resposta não altera agregado',{relative:poll,method:'update',before:question,data:nextQuestion,
+    mocks:pairedVote.filter(m=>m.function!=='exists').concat(mock('exists',club+vote,true)),allow:false});
+  const eventId='proposta-p', converted={...staged,proposal:'p'}, closed={...question,event:eventId}, convertedPath='/events/'+eventId;
+  const pairing=[
+    mock('get',club+poll,{data:question}),mock('getAfter',club+poll,{data:closed}),
+    mock('exists',club+convertedPath,false),mock('getAfter',club+convertedPath,{data:converted})
+  ];
+  check('evento e proposta pareados',{relative:convertedPath,data:converted,mocks:pairing});
+  check('conversão de proposta',{relative:poll,method:'update',before:question,data:closed,mocks:pairing});
+  check('conversão por terceiro',{who:'thiaga',relative:poll,method:'update',before:question,data:closed,mocks:pairing,allow:false});
+  check('proposta convertida para de aceitar votos',{relative:poll,method:'update',before:closed,data:{...nextQuestion,event:eventId},mocks:pairedVote,allow:false});
+  const itemPath='/foundItems/cabo', photoPath=itemPath+'/photos/main', counterPath='/foundSettings/protocol';
+  const counter={number:1,item:'cabo'},item={number:1,title:'Cabo',place:'Sala',note:'',by:'caio',claim:'',returned:false,hasPhoto:true,createdAt:now};
+  const protocol=[
+    mock('getAfter',club+itemPath,{data:item}),mock('getAfter',club+counterPath,{data:counter}),
+    mock('exists',club+itemPath,false),mock('existsAfter',club+photoPath,true)
+  ];
+  check('primeiro protocolo pareado',{relative:counterPath,data:counter,mocks:protocol});
+  check('não pula a sequência',{relative:counterPath,data:{...counter,number:100},mocks:protocol,allow:false});
+  check('novo objeto com foto e protocolo',{relative:itemPath,data:item,mocks:protocol});
+  check('objeto sem contador pareado',{relative:itemPath,data:item,mocks:[mock('existsAfter',club+photoPath,true)],allow:false});
+  check('foto do objeto',{relative:photoPath,data:{image,updatedAt:now},mocks:protocol});
+  check('objeto sem foto',{relative:itemPath,data:{...item,hasPhoto:false},
+    mocks:[mock('getAfter',club+counterPath,{data:counter}),mock('existsAfter',club+photoPath,false)]});
+  const claimed={...item,claim:'thiaga'};
+  check('membro reconhece objeto',{who:'thiaga',relative:itemPath,method:'update',before:item,data:claimed});
+  check('terceiro não assume reivindicação',{who:'igor',relative:itemPath,method:'update',before:claimed,data:{...item,claim:'igor'},allow:false});
+  check('titular desfaz reivindicação',{who:'thiaga',relative:itemPath,method:'update',before:claimed,data:item});
+  check('registrante dá baixa',{relative:itemPath,method:'update',before:claimed,data:{...claimed,returned:true}});
+  check('membro não dá baixa no item de terceiro',{who:'thiaga',relative:itemPath,method:'update',before:claimed,data:{...claimed,returned:true},allow:false});
+  check('objeto devolvido não pode ser reaberto',{relative:itemPath,method:'update',before:{...claimed,returned:true},data:claimed,allow:false});
+
   const c=await context();
   try {
     const {Client}=require(path.join(c.root,'lib/apiv2.js'));

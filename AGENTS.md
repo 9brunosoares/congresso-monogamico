@@ -1,5 +1,11 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Agenda, votações e Achados e Perdidos da Larica (10/12/2026)
+- **Ver quem anima** cria uma votação antes de marcar o rolê. Quem propôs pode transformar a votação em evento uma única vez. O app grava o evento e encerra a votação na mesma operação. Eventos podem ter até seis etapas com presença individual por etapa, além do modelo de presença simples para eventos legados.
+- Chat anônimo oferece **Abrir votação** e o atalho editável **Fariam?**. As enquetes guardam contagens e um comprovante privado por conta para evitar votos repetidos. O chat não publica o autor da enquete. Os resultados aparecem no diálogo após votar e as votações recentes ficam no chat.
+- **Achados e Perdidos** tem seção própria no Início. Os protocolos LSC começam em 001, separados da numeração anterior do WhatsApp. Registro com local e foto opcional, reivindicação por um membro por vez e baixa por quem registrou. As fotos carregam ao abrir um protocolo. A Home destaca a proposta e o achado em aberto mais recentes.
+- Jogos inclui a publicação original do Super Trunfo da Larica. Front-end `20261210h`. As permissões novas ficam em `larica/club` e os testes simulados no Firestore ficam em `scripts/test-larica-rules.cjs`.
+
 ## Navegação da Larica (10/12/2026)
 - A Larica isola seus cliques dos controles do XVI. Abrir o registro de pagamento do clube deixa apenas o diálogo da Larica, de modo que a navegação volta a receber toques ao fechá-lo.
 - Cada aba tem seu próprio conteúdo e encerra a escuta da anterior. Uma falha na abertura mostra a opção de tentar novamente e as outras abas continuam disponíveis. Front-end `20261210c`.
