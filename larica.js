@@ -1,9 +1,10 @@
-import {laricaData} from './larica-data.js?v=20261210k';
+import {laricaData} from './larica-data.js?v=20261210m';
 import {plannerView} from './larica-agenda.js?v=20261210l';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261210k';
 import {gamesView} from './larica-games.js?v=20261210i';
 import {foundView} from './larica-found.js?v=20261210k';
+import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261210m';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
 
 export {openProfile};
@@ -94,6 +95,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
   });
   profile.onclick=()=>attach(openProfile(api,who,onLogout));
   activate('home');
+  const stopQuiz=mountDailyQuiz(api,uid,attach);
   const viewport=window.visualViewport;
   function fitViewport() {
     // The keyboard can shrink what the user sees without resizing the CSS viewport.
@@ -112,6 +114,6 @@ export function mountLarica(root,{who,uid,onLogout}) {
     viewport?.removeEventListener('scroll',fitViewport);
     window.removeEventListener('pageshow',fitViewport);
     document.removeEventListener('visibilitychange',fitViewport);
-    releaseView();stopPhotos();for(const view of dialogs)view.close();root.replaceChildren();
+    releaseView();stopQuiz();stopPhotos();for(const view of dialogs)view.close();root.replaceChildren();
   }};
 }

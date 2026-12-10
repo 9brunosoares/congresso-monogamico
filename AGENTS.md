@@ -1,5 +1,10 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Pergunta do Dia da Larica (10/12/2026)
+- Bru aprovou as dez perguntas e autorizou explicitamente o deploy de regras. Campanha de 11 a 20/12/2026, virada à meia-noite em São Paulo. A primeira abertura do dia oferece três alternativas. Uma resposta por conta, acertos consecutivos somam strikes, errar ou perder um dia reinicia a sequência.
+- `dailyQuestions/{dia}` só é lida por membros no dia da pergunta. `dailyProgress/{apelido}` é privado da conta e mantém somente a tentativa mais recente, com `day,choice,streak`. Placar e ranking independentes. Tempo do pop-up e lembrete local da primeira abertura ficam no cliente.
+- O arquivo aprovado com gabarito está fora da publicação em `.private/larica-pergunta-do-dia-propostas.json`. Cadastro idempotente por `scripts/publish-larica-daily-quiz.cjs`. Testes de regras com dados simulados, sem criar tentativas reais. Front-end `20261210m`.
+
 ## Top & Bottom na Home (10/12/2026)
 - Front-end `20261210l`: **Os podcasters** e **Os infiltrados** no Top & Bottom. Achados e Perdidos fica no cabeçalho, entre a marca e o perfil.
 - Front-end `20261210k`: o Início abre com os três maiores e menores volumes de mensagens. Eventos vêm na sequência. A leitura continua na mesma fonte privada do WhatsApp. Achados e Perdidos vira um atalho circular na Home, e o Ranking volta a exibir apenas o Ranking das malucas.

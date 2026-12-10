@@ -188,6 +188,10 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-dialog>header button {min-width:44px}
 .lc-dialog details {margin:16px 0}
 .lc-dialog summary,.lc-page summary {cursor:pointer;font-weight:700}
+.lc-dialog .lc-question-prompt {font-size:19px;line-height:1.25;font-weight:800;margin:6px 0 14px}
+.lc-question-choices {display:grid;gap:8px}
+.lc-question-choices button:not([data-question-done]) {text-align:left}
+.lc-dialog .lc-question-status.is-correct {color:#225a48;font-weight:800;font-size:18px}
 .lc-form {display:grid;gap:11px;margin:12px 0}
 .lc-form>label {display:grid;gap:4px;font-weight:700}
 .lc-form>label[hidden] {display:none}

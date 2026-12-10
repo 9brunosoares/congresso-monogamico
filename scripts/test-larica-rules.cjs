@@ -132,6 +132,23 @@ const {context} = require('./firebase-context.cjs');
   check('resumo bloqueia conta arquivada',{who:'sadano',relative:'/chatStats/latest',method:'get',allow:false});
   check('resumo bloqueia quem está sem login',{who:null,relative:'/chatStats/latest',method:'get',allow:false});
   check('resumo bloqueia edição pelo cliente',{who:'bruno',relative:'/chatStats/latest',method:'update',allow:false});
+  const today=Math.floor((Date.parse(now)-10800000)/86400000),daily='/dailyQuestions/'+today;
+  const dailyKey=mock('get',club+daily,{data:{prompt:'Exemplo',choices:['A','B','C'],correct:1}});
+  const progress='/dailyProgress/caio',hit={day:today,choice:1,streak:1};
+  check('conta vinculada lê questão do dia',{relative:daily,method:'get'});
+  check('conta não lê questão futura',{relative:'/dailyQuestions/'+(today+1),method:'get',allow:false});
+  check('outra conta não lê meu progresso',{relative:progress,who:'thiaga',method:'get',allow:false});
+  check('primeiro acerto',{relative:progress,data:hit,mocks:[dailyKey]});
+  check('registra erro com streak zerado',{relative:progress,data:{...hit,choice:2,streak:0},mocks:[dailyKey]});
+  check('erro zera a sequência anterior',{relative:progress,method:'update',before:{day:today-1,choice:0,streak:5},
+    data:{...hit,choice:2,streak:0},mocks:[dailyKey]});
+  check('acerto em dia consecutivo soma strike',{relative:progress,method:'update',before:{day:today-1,choice:0,streak:5},
+    data:{...hit,streak:6},mocks:[dailyKey]});
+  check('dia pulado reinicia a sequência',{relative:progress,method:'update',before:{day:today-2,choice:0,streak:5},data:hit,mocks:[dailyKey]});
+  check('duas tentativas no dia',{relative:progress,method:'update',before:hit,data:{...hit,choice:2,streak:0},mocks:[dailyKey],allow:false});
+  check('streak inflado',{relative:progress,data:{...hit,streak:4},mocks:[dailyKey],allow:false});
+  check('resposta fora das três opções',{relative:progress,data:{...hit,choice:3,streak:0},mocks:[dailyKey],allow:false});
+  check('salvar sem questão cadastrada',{relative:progress,data:hit,allow:false});
   const poll='/votings/agenda/polls/p', chatPoll='/votings/chat/polls/p', vote=poll+'/votes/caio-uid';
   const question={question:'Bora?',choices:['Sexta','Sábado'],counts:{},total:0,by:'caio',event:'',createdAt:now};
   const nextQuestion={...question,counts:{b:1},total:1};

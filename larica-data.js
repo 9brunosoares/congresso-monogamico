@@ -195,5 +195,27 @@ export function laricaData(who, uid) {
       user();
       return (await getDocFromServer(ref('chatStats','latest'))).data();
     },
+    async dailyQuestion(day) {
+      user();
+      const [prompt,progress]=await Promise.all([
+        getDocFromServer(ref('dailyQuestions',String(day))),
+        getDocFromServer(ref('dailyProgress',who)),
+      ]);
+      return {question:prompt.data(),answered:progress.data()?.day===day};
+    },
+    answerDailyQuestion(day,choice,correct) {
+      online();
+      return runTransaction(db,async tx=>{
+        const target=ref('dailyProgress',who);
+        const previous=(await tx.get(target)).data();
+        if(previous?.day===day)return previous;
+        if(previous?.day>day)throw Error('A pergunta de hoje mudou. Reabra o app.');
+        const streak=choice===correct?1+(previous?.day===day-1?previous.streak:0):0;
+        const result={day,choice,streak};
+        online();
+        tx.set(target,result);
+        return result;
+      });
+    },
   };
 }

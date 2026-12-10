@@ -914,7 +914,7 @@ function renderClub(){
  if(!uid)return;
  clubLoading=true;
  $('#root').innerHTML=laricaBoot('Abrindo…');
- import('./larica.js?v=20261210l').then(({mountLarica})=>{
+ import('./larica.js?v=20261210m').then(({mountLarica})=>{
   if(S.uid!==uid||S.me!==who)return;
   clubScreen=mountLarica($('#root'),{who,uid,onLogout:backend.logout});
  }).catch(error=>{
@@ -927,7 +927,7 @@ function renderClub(){
 async function showArchiveProfile(){
  const {uid,me:who}=S;
  if(!uid||archiveProfile?.dialog.open)return;
- const {openProfile,laricaData}=await import('./larica.js?v=20261210l');
+ const {openProfile,laricaData}=await import('./larica.js?v=20261210m');
  if(S.uid===uid&&!archiveProfile?.dialog.open)archiveProfile=openProfile(laricaData(who,uid),who,backend.logout);
 }
 function render(){

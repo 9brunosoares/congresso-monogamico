@@ -1015,6 +1015,25 @@ service cloud.firestore {
   // agregado público no clube e comprovante privado por UID. Achados com
   // protocolo sequencial, foto opcional e uma reivindicação por vez.
   match /larica/club {
+   // dailyQuestions/{day}: prompt, three choices, correct choice index.
+   // dailyProgress/{person}: latest day, chosen index, current streak.
+   function validDailyProgress(d,last) {
+    let day = tripDay();
+    let question = get(/databases/$(database)/documents/larica/club/dailyQuestions/$(day)).data;
+    let previousDaily = last.get('day',0) == d.day-1 ? last.streak : 0;
+    return only(d,['day','choice','streak']) && d.day is int && d.day == int(day)
+     && d.day > last.get('day',0)
+     && d.choice is int && d.choice >= 0 && d.choice < 3
+     && d.streak is int && d.streak == (d.choice == question.correct ? previousDaily + 1 : 0);
+   }
+   match /dailyQuestions/{day} {
+    allow get: if isClubMember() && day == tripDay();
+   }
+   match /dailyProgress/{person} {
+    allow get: if isClubMember() && person == personId();
+    allow create: if isClubMember() && person == personId() && validDailyProgress(request.resource.data,{});
+    allow update: if isClubMember() && person == personId() && validDailyProgress(request.resource.data,resource.data);
+   }
    match /chatStats/latest {
     allow get: if isClubMember();
    }
