@@ -1,8 +1,8 @@
 import {esc, name, picture, eventTime, showError, action, formAction, panel, fileForm} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
 import {normalizeHttpsLink} from './official-links.js?v=20261209d';
-import {calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDay,monthMarkup} from './larica-calendar.js?v=20261210b';
-import {homeMarkup} from './larica-home.js?v=20261210i';
+import {allDayLabel,calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDay,monthMarkup} from './larica-calendar.js?v=20261210j';
+import {homeMarkup} from './larica-home.js?v=20261210j';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
 import {openFound} from './larica-found.js?v=20261210h';
 
@@ -10,6 +10,7 @@ const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};
 const stamp = value => value?.toMillis?.() || 0;
 const dateInput = value => value?new Date(value-3*3600000).toISOString().slice(0,16):'';
 const parseDate = value => Date.parse(value+':00-03:00');
+const DAY=86_400_000;
 
 function mapMode(event,now) {
   if(event.withMap!==true||!(event.end>event.start)||now>=event.end)return '';
@@ -26,7 +27,7 @@ function eventLink(input) {
 
 function eventCard(event,label) {
   return `<button class="lc-event" type="button" data-event="${esc(event.id)}">
-    <small>${esc(label)}</small><b>${esc(event.title)}</b>${event.place?`<span>${esc(event.place)}</span>`:''}<span aria-hidden="true">↗</span>
+    <small>${esc(label)}${event.tentative?' · Em planejamento':''}</small><b>${esc(event.title)}</b>${event.place?`<span>${esc(event.place)}</span>`:''}<span aria-hidden="true">↗</span>
   </button>`;
 }
 
@@ -49,13 +50,15 @@ export function plannerView(container,api,who,photos,attach,section) {
     <section class="lc-calendar-events" aria-label="Eventos do dia selecionado">
       <h3 data-date-heading aria-live="polite"></h3>
       <div data-events>Carregando…</div>
-    </section>`;
+    </section>
+    <div data-trips></div>`;
   const homeSlot=container.querySelector('[data-home]');
   const calendar=container.querySelector('[data-calendar]');
   const list=container.querySelector('[data-events]');
   const heading=container.querySelector('[data-date-heading]');
   const status=container.querySelector('[role=status]');
   const proposalsSlot=container.querySelector('[data-proposals]');
+  const tripsSlot=container.querySelector('[data-trips]');
   let events=[],proposals=[],found=[];
   let day=calendarDay(),month=calendarMonth(day),loaded=false,lastHome='';
   function draw() {
@@ -73,38 +76,56 @@ export function plannerView(container,api,who,photos,attach,section) {
     heading.textContent=calendarLabel.format(day);
     if(!loaded)return;
     const items=eventsOnDay(events,day);
-    list.innerHTML=items.length?items.map(event=>eventCard(event,calendarDay(event.start)===day?eventHour.format(event.start):'Continuação')).join('')
+    list.innerHTML=items.length?items.map(event=>eventCard(event,event.allDay?'Dia inteiro':calendarDay(event.start)===day?eventHour.format(event.start):'Continuação')).join('')
       :'<p class="lc-empty">Nada marcado para este dia.</p>';
+    const trips=events.filter(event=>event.allDay&&event.end>Date.now());
+    tripsSlot.innerHTML=trips.length?`<section class="lc-agenda-trips"><h3>Viagens e datas especiais</h3>
+      ${trips.map(event=>eventCard(event,allDayLabel(event))).join('')}</section>`:'';
   }
   function edit(previous,proposal) {
     const date=previous?dateInput(previous.start):home?'':new Date(day).toISOString().slice(0,10)+'T19:00';
     const view=attach(panel(previous?'Editar evento':'Novo evento',`<form class="lc-form">
       <label>Nome do evento<input name="title" required maxlength="120" value="${esc(previous?.title??proposal?.question.slice(0,120))}"></label>
-      <label>Início em São Paulo<input name="date" required type="datetime-local" value="${date}"></label>
+      <label class="lc-map-choice"><input type="checkbox" name="allDay" ${previous?.allDay?'checked':''}> Dia inteiro</label>
+      <label data-timed>Início em São Paulo<input name="date" type="datetime-local" value="${date}"></label>
+      <label data-full-day>Primeiro dia<input name="firstDay" type="date" value="${date.slice(0,10)}"></label>
+      <label data-full-day>Último dia<input name="lastDay" type="date" value="${previous?.allDay?dateInput(previous.end-1).slice(0,10):date.slice(0,10)}"></label>
+      <label class="lc-map-choice"><input type="checkbox" name="tentative" ${previous?.tentative?'checked':''}> Em planejamento · receber interessados</label>
       <label>Local<input name="place" maxlength="160" value="${esc(previous?.place)}"></label>
       <label>Detalhes<textarea name="note" maxlength="600">${esc(previous?.note)}</textarea></label>
       <label>Etapas (opcional)<textarea name="stages" rows="2" maxlength="490" placeholder="Uma por linha, por exemplo Esquenta e Festa">${esc(previous?.stages?.join('\n'))}</textarea></label>
       <label>Link do evento (opcional)<input name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://" maxlength="2000" value="${esc(previous?.url)}"></label>
-      <label class="lc-map-choice"><input type="checkbox" name="withMap" ${previous?.withMap===true?'checked':''}> Evento com mapa</label>
-      <label><span data-end-label>Fim em São Paulo</span><input name="end" type="datetime-local" value="${dateInput(previous?.end)}"></label>
+      <label class="lc-map-choice" data-timed><input type="checkbox" name="withMap" ${previous?.withMap===true?'checked':''}> Evento com mapa</label>
+      <label data-timed><span data-end-label>Fim em São Paulo</span><input name="end" type="datetime-local" value="${dateInput(previous?.end)}"></label>
       <button class="lc-primary" type="submit">Salvar evento</button><p role="status"></p></form>`));
     const form=view.dialog.querySelector('form'),toggle=form.elements.withMap,endField=form.elements.end;
     function updateEnd() {
-      endField.required=toggle.checked;
+      const allDay=form.elements.allDay.checked;
+      for(const label of form.querySelectorAll('[data-timed],[data-full-day]')){
+        label.hidden=label.hasAttribute('data-timed')?allDay:!allDay;
+        label.querySelector('input').disabled=label.hidden;
+      }
+      form.elements.date.required=!allDay;
+      form.elements.firstDay.required=allDay;
+      form.elements.lastDay.required=allDay;
+      endField.required=!allDay&&toggle.checked;
       form.querySelector('[data-end-label]').textContent=toggle.checked?'Fim em São Paulo':'Fim em São Paulo (opcional)';
     }
     toggle.onchange=updateEnd;
+    form.elements.allDay.onchange=updateEnd;
     updateEnd();
     formAction(form,async fields=>{
-      const title=fields.get('title').trim(),start=parseDate(fields.get('date')),withMap=fields.has('withMap');
-      const end=fields.get('end')?parseDate(fields.get('end')):null;
+      const allDay=fields.has('allDay'),tentative=fields.has('tentative');
+      const title=fields.get('title').trim(),start=parseDate(allDay?fields.get('firstDay')+'T00:00':fields.get('date'));
+      const withMap=fields.has('withMap');
+      const end=allDay?parseDate(fields.get('lastDay')+'T00:00')+DAY:fields.get('end')?parseDate(fields.get('end')):null;
       if(!title||!Number.isSafeInteger(start)||start<=0||start>=4133980800000)throw Error('Confira o nome e a data.');
       if((withMap||end!==null)&&(!Number.isSafeInteger(end)||end<=start||end>=4133980800000))throw Error('O fim precisa ser depois do início.');
       const url=eventLink(fields.get('url'));
       const stages=fields.get('stages').split('\n').map(value=>value.trim()).filter(Boolean);
       if(stages.length>6||stages.some(label=>label.length>80)||new Set(stages).size!==stages.length)
         throw Error('Use até seis etapas diferentes, com até 80 caracteres por linha.');
-      await api.saveEvent({title,start,end,withMap,url,stages,place:fields.get('place').trim(),note:fields.get('note').trim()},previous,proposal?.id);
+      await api.saveEvent({title,start,end,allDay,tentative,withMap,url,stages,place:fields.get('place').trim(),note:fields.get('note').trim()},previous,proposal?.id);
       view.close();
       if(!home&&container.contains(calendar)){
         day=calendarDay(start);
@@ -148,14 +169,16 @@ export function plannerView(container,api,who,photos,attach,section) {
     const stages=event.stages||[];
     let url='';
     try { url=eventLink(event.url); } catch {}
-    const view=attach(panel(event.title,`<p>${esc(eventTime.format(event.start))}${event.place?` · ${esc(event.place)}`:''}</p>
-      ${event.end?`<p>Até ${esc(eventTime.format(event.end))}</p>`:''}
+    const view=attach(panel(event.title,`<p>${esc(event.allDay?allDayLabel(event):eventTime.format(event.start))}${event.place?` · ${esc(event.place)}`:''}</p>
+      ${event.tentative?'<p class="lc-event-plan">Em planejamento</p>':''}
+      ${event.end&&!event.allDay?`<p>Até ${esc(eventTime.format(event.end))}</p>`:''}
       ${event.note?`<p class="lc-note">${esc(event.note)}</p>`:''}
       ${url?`<a class="lc-event-url" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Abrir link do evento ↗</a>`:''}
-      <div class="lc-section"><h3>${stages.length?'Presença por etapa':'Presença'}</h3>${stages.length?'':'<button type="button" class="lc-primary" data-rsvp disabled>Confirmar presença</button>'}</div>
+      <div class="lc-section"><h3>${event.tentative?'Interessados':stages.length?'Presença por etapa':'Presença'}</h3>
+        ${stages.length?'':`<button type="button" class="lc-primary" data-rsvp disabled>${event.tentative?'Tenho interesse':'Confirmar presença'}</button>`}</div>
       ${stages.length?`<form class="lc-form lc-stage-rsvp">
         ${stages.map((label,index)=>`<label class="lc-map-choice"><input name="stage" type="checkbox" value="${index}" disabled> ${esc(label)}</label>`).join('')}
-        <button class="lc-primary" type="submit" disabled>Salvar presença</button><p role="status"></p></form>`:''}
+        <button class="lc-primary" type="submit" disabled>${event.tentative?'Salvar interesse':'Salvar presença'}</button><p role="status"></p></form>`:''}
       <p data-attendees>Carregando…</p>
       <div data-location-feature></div>
       ${event.by===who?'<div class="lc-actions"><button type="button" data-edit>Editar evento</button><button type="button" data-cancel>Cancelar evento</button></div>':''}
@@ -167,8 +190,8 @@ export function plannerView(container,api,who,photos,attach,section) {
     const attendees=dialog.querySelector('[data-attendees]');
     if(rsvpForm)formAction(rsvpForm,async fields=>{
       const selected=fields.getAll('stage').map(index=>stages[Number(index)]);
-      await api.setRsvp(event.id,selected.length>0,selected);
-      rsvpForm.querySelector('[role=status]').textContent='Presença atualizada.';
+      await api.setRsvp(event.id,selected.length>0,selected,event.tentative);
+      rsvpForm.querySelector('[role=status]').textContent=event.tentative?'Interesse atualizado.':'Presença atualizada.';
     });
     view.cleanup(api.rsvps(event.id,rows=>{
       const mine=rows.find(row=>row.id===who);
@@ -184,7 +207,7 @@ export function plannerView(container,api,who,photos,attach,section) {
         }
         attendees.innerHTML=stages.map(label=>{
           const people=rows.filter(row=>row.stages?.includes(label)).map(row=>name(row.id));
-          return `<strong>${esc(label)}</strong> · ${people.length?esc(people.join(', ')):'Ninguém confirmou ainda'}`;
+          return `<strong>${esc(label)}</strong> · ${people.length?esc(people.join(', ')):event.tentative?'Sem interessados':'Ninguém confirmou ainda'}`;
         }).join('<br>');
         const combined=rows.filter(row=>row.going&&!row.stages).map(row=>name(row.id));
         if(combined.length)attendees.insertAdjacentHTML('beforeend',`<br>Confirmaram antes das etapas: ${esc(combined.join(', '))}`);
@@ -192,16 +215,17 @@ export function plannerView(container,api,who,photos,attach,section) {
       }
       going=!!mine?.going;
       rsvp.disabled=false;
-      rsvp.textContent=going?'Desmarcar presença':'Confirmar presença';
+      rsvp.textContent=event.tentative?(going?'Retirar interesse':'Tenho interesse'):(going?'Desmarcar presença':'Confirmar presença');
       const people=rows.filter(row=>row.going).map(row=>name(row.id));
-      attendees.textContent=people.length?`Confirmados (${people.length}) · ${people.join(', ')}`:'Ninguém confirmou ainda.';
-    },error));
-    if(rsvp)rsvp.onclick=()=>void action(rsvp,status,()=>api.setRsvp(event.id,!going));
+      attendees.textContent=people.length?`${event.tentative?'Interessados':'Confirmados'} (${people.length}) · ${people.join(', ')}`
+        :event.tentative?'Ninguém marcou interesse ainda.':'Ninguém confirmou ainda.';
+    },error,event.tentative));
+    if(rsvp)rsvp.onclick=()=>void action(rsvp,status,()=>api.setRsvp(event.id,!going,undefined,event.tentative));
     const slot=dialog.querySelector('[data-location-feature]');
     let mode='',activeStart,stopMap;
     function syncLocation() {
       const current=events.find(item=>item.id===event.id);
-      if(!current||current.cancelled){view.close();return;}
+      if(!current||current.cancelled||!!current.tentative!==!!event.tentative){view.close();return;}
       const next=mapMode(current,Date.now());
       if(next===mode&&current.start===activeStart)return;
       stopMap?.();

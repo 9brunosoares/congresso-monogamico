@@ -124,6 +124,24 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-calendar-grid button[aria-pressed="true"] .lc-calendar-dot {background:var(--lc-yellow)}
 .lc-calendar-events {margin-top:18px}
 .lc-calendar-events h3::first-letter {text-transform:uppercase}
+.lc-agenda-trips {margin-top:24px}
+.lc-event-plan {color:var(--lc-purple);font-weight:800}
+.lc-form [hidden] {display:none}
+.lc-chat-summary {margin:0 0 18px;padding:12px;border:1px solid #cbb0d4;border-radius:12px;background:#f1e2f7}
+.lc-chat-summary > summary {cursor:pointer;font-weight:800;color:var(--lc-purple);padding:6px}
+.lc-chat-summary p {font-size:14px}
+.lc-chat-summary .lc-chat-period {color:#5b4764}
+.lc-chat-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:12px}
+.lc-chat-metrics>div {display:grid;padding:9px;background:#fff9eb;border-radius:8px}
+.lc-chat-metrics strong {font-size:24px;line-height:1.1}
+.lc-chat-metrics span {font-size:13px}
+.lc-chat-speakers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}
+.lc-chat-speakers section {padding:8px 10px;background:#fff9eb;border-radius:8px}
+.lc-chat-speakers h3 {margin:0 0 6px;font-size:15px}
+.lc-chat-speakers ol {list-style:none;margin:0;padding:0}
+.lc-chat-speakers li {display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:7px;padding-block:4px}
+.lc-chat-speakers .lc-avatar {width:26px;height:26px}
+.lc-chat-speakers li>span:last-child {font-variant-numeric:tabular-nums}
 .lc-event b,.lc-event>span:not([aria-hidden]) {overflow-wrap:anywhere}
 .lc-dialog {width:min(540px,calc(100% - 24px));max-height:93dvh;border:1px solid var(--lc-ink);border-radius:17px;background:var(--lc-page);padding:18px;overscroll-behavior:contain}
 .lc-dialog::backdrop {background:#1c1127aa}

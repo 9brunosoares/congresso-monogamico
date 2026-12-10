@@ -1,5 +1,10 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Viagens de 2027 e O grupo em números (10/12/2026)
+- Agenda tem destaque para eventos de dia inteiro, com fim exclusivo à meia-noite depois do último dia. A opção **Em planejamento** recebe interesse em `interests`, separado das confirmações em `rsvps`. A inscrição numa viagem provisória não confirma presença se o evento virar oficial. Madri 1–5/7 e Noronha 4–12/10 são planos do WhatsApp. XVII confirmado de 11–14/11 pelo Bru.
+- **O grupo em números** é lido ao abrir o destaque no Ranking. Fonte privada `larica/club/chatStats/latest`, sem texto ou mídias do grupo. Para atualizar usando a próxima exportação, executar `python scripts/larica-chat-summary.py <zip ou txt> .private/larica-chat-summary.json`, conferir a janela e executar `node scripts/publish-larica-chat-summary.cjs .private/larica-chat-summary.json --apply` com a sessão administrativa existente. Os aliases do WhatsApp ficam localmente em `.private/larica-chat-aliases.json`. `--seed-schedule` só serve para o cadastro inicial idempotente das três viagens.
+- Janela de três meses corridos até a última data disponível no arquivo, incluindo os dois dias de borda. Conta mensagens e marcadores de mídia por membro reconhecido, excluindo avisos do sistema e mensagens apagadas. Front-end `20261210j`.
+
 ## Jogos e Chat da Larica (10/12/2026)
 - Front-end `20261210i`: retirada do atalho **Fariam?** e do Super Trunfo. O card do Super Thiaga’s World usa um recorte CSS da capa original que enquadra a Thiaga batendo no bloquinho.
 

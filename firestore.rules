@@ -1010,10 +1010,14 @@ service cloud.firestore {
    allow list, delete: if false;
   }
 
-  // Larica: eventos com etapas opcionais e RSVP por etapa. Enquetes com
+  // Larica: eventos com etapas opcionais, datas inteiras e intenção de presença.
+  // chatStats/latest contém apenas contagens da exportação, gravadas via Admin. Enquetes com
   // agregado público no clube e comprovante privado por UID. Achados com
   // protocolo sequencial, foto opcional e uma reivindicação por vez.
   match /larica/club {
+   match /chatStats/latest {
+    allow get: if isClubMember();
+   }
    function stamp(d) { return d.updatedAt is timestamp && d.updatedAt == request.time; }
    function image(d) {
     return only(d,['image','updatedAt']) && stamp(d) && text(d.image,180000)
@@ -1035,12 +1039,15 @@ service cloud.firestore {
    function liveEvent(d) { return mapAvailable(d) && request.time.toMillis() >= d.start; }
    function validEvent(d) {
     return d.keys().hasAll(['title','start','place','note','by','cancelled','updatedAt'])
-     && d.keys().hasOnly(['title','start','place','note','by','cancelled','updatedAt','withMap','end','url','stages','proposal'])
+     && d.keys().hasOnly(['title','start','place','note','by','cancelled','updatedAt','withMap','end','url','stages','proposal','allDay','tentative'])
      && text(d.title,120) && optionalText(d.place,160) && optionalText(d.note,600)
      && validEventUrl(d.get('url',''))
      && d.start is int && d.start > 0 && d.start < 4133980800000
      && d.get('withMap',false) is bool
      && (d.get('end',null) == null ? !d.get('withMap',false) : d.end is int && d.end > d.start && d.end < 4133980800000)
+     && d.get('tentative',false) is bool && d.get('allDay',false) is bool
+     && (!d.get('allDay',false) || (!d.get('withMap',false) && d.get('end',null) is int
+         && d.start % 86400000 == 10800000 && d.end % 86400000 == 10800000))
      && validLabels(d.get('stages',[]))
      && d.by in clubIds() && d.cancelled is bool && stamp(d);
    }
@@ -1059,7 +1066,13 @@ service cloud.firestore {
      && validEvent(request.resource.data);
     match /rsvps/{person} {
      allow read: if isClubMember() && activeEvent(id);
-     allow create, update: if isClubMember() && person == personId() && validRsvp(get(eventPath(id)).data,request.resource.data);
+     allow create, update: if isClubMember() && person == personId()
+      && validRsvp(get(eventPath(id)).data,request.resource.data,false);
+    }
+    match /interests/{person} {
+     allow read: if isClubMember() && activeEvent(id);
+     allow create, update: if isClubMember() && person == personId()
+      && validRsvp(get(eventPath(id)).data,request.resource.data,true);
     }
     match /maps/{mapId} {
      allow get: if mapId == 'floor' && isClubMember() && mapAvailable(get(eventPath(id)).data);
@@ -1081,9 +1094,9 @@ service cloud.firestore {
      && (labels.size() < 5 || text(labels[4],80))
      && (labels.size() < 6 || text(labels[5],80));
    }
-   function validRsvp(event,d) {
+   function validRsvp(event,d,tentative) {
     let stages = event.get('stages',[]);
-    return event.cancelled == false && d.going is bool && stamp(d)
+    return event.cancelled == false && event.get('tentative',false) == tentative && d.going is bool && stamp(d)
      && (stages.size() == 0 ? only(d,['going','updatedAt'])
          : only(d,['going','updatedAt','stages']) && validLabels(d.stages)
            && d.stages.hasOnly(stages) && d.going == (d.stages.size() > 0));

@@ -6,6 +6,12 @@ const weekdays = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const monthFormat = new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
 export const calendarLabel = new Intl.DateTimeFormat('pt-BR',{dateStyle:'full',timeZone:'UTC'});
 export const eventHour = new Intl.DateTimeFormat('pt-BR',{timeStyle:'short',timeZone:'America/Sao_Paulo'});
+const fullDate = new Intl.DateTimeFormat('pt-BR',{day:'numeric',month:'long',year:'numeric',timeZone:'America/Sao_Paulo'});
+
+export function allDayLabel(event) {
+  const last=event.end-1;
+  return calendarDay(event.start)===calendarDay(last)?fullDate.format(event.start):fullDate.formatRange(event.start,last);
+}
 
 // Civil dates use UTC midnight as a date key. Event times keep the agenda's São Paulo offset.
 export function calendarDay(time=Date.now()) {

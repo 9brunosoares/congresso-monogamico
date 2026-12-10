@@ -1,6 +1,7 @@
 import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209b';
 import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209b';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
+import {mountChatSummary} from './larica-chat-summary.js?v=20261210j';
 
 export function chatView(container,api,scroller,who,attach) {
   container.innerHTML=`<h2>Chat anônimo</h2><button type="button" data-older hidden>Ver mensagens anteriores</button>
@@ -64,7 +65,10 @@ export function chatView(container,api,scroller,who,attach) {
 }
 
 export function rankingView(container,api,who,uid,photos) {
-  container.innerHTML='<h2>Ranking das malucas</h2><p role="status"></p><div data-ranking>Carregando…</div>';
+  container.innerHTML=`<h2>Ranking das malucas</h2>
+    <details class="lc-chat-summary"><summary>O grupo em números</summary><div aria-live="polite"></div></details>
+    <p role="status"></p><div data-ranking>Carregando…</div>`;
+  const stopSummary=mountChatSummary(container.querySelector('.lc-chat-summary'),api,photos);
   const status=container.querySelector('[role=status]'),target=container.querySelector('[data-ranking]');
   const key='larica-ranking-'+uid;
   let unsubscribe,closed=false,editing=false,order;
@@ -135,5 +139,5 @@ export function rankingView(container,api,who,uid,photos) {
     order=startOrder(saved);
     if(saved)seeResults();else drawBallot();
   }).catch(error=>{if(!closed){target.textContent='';report(error);}});
-  return ()=>{closed=true;unsubscribe?.();};
+  return ()=>{closed=true;stopSummary();unsubscribe?.();};
 }

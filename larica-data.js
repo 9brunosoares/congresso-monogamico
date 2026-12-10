@@ -72,10 +72,12 @@ export function laricaData(who, uid) {
         tx.update(event, {...values, updatedAt:serverTimestamp()});
       });
     },
-    rsvps(id,next,error) { return watch(list('events',id,'rsvps'), snap=>next(records(snap)),error); },
-    setRsvp(id,going,stages) {
+    rsvps(id,next,error,tentative) {
+      return watch(list('events',id,tentative?'interests':'rsvps'),snap=>next(records(snap)),error);
+    },
+    setRsvp(id,going,stages,tentative) {
       online();
-      return setDoc(ref('events',id,'rsvps',who),{going,...(stages?{stages}:{}),updatedAt:serverTimestamp()});
+      return setDoc(ref('events',id,tentative?'interests':'rsvps',who),{going,...(stages?{stages}:{}),updatedAt:serverTimestamp()});
     },
     polls(scope,next,error) {
       const target=list('votings',scope,'polls');
@@ -190,5 +192,9 @@ export function laricaData(who, uid) {
       });
     },
     results(next,error) { return watch(tally,snap=>{if (snap.exists()) next(snap.data());},error); },
+    async chatSummary() {
+      user();
+      return (await getDocFromServer(ref('chatStats','latest'))).data();
+    },
   };
 }
