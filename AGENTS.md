@@ -1,5 +1,8 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Top & Bottom na Home (10/12/2026)
+- Front-end `20261210k`: o Início abre com os três maiores e menores volumes de mensagens. Eventos vêm na sequência. A leitura continua na mesma fonte privada do WhatsApp. Achados e Perdidos vira um atalho circular na Home, e o Ranking volta a exibir apenas o Ranking das malucas.
+
 ## Viagens de 2027 e O grupo em números (10/12/2026)
 - Agenda tem destaque para eventos de dia inteiro, com fim exclusivo à meia-noite depois do último dia. A opção **Em planejamento** recebe interesse em `interests`, separado das confirmações em `rsvps`. A inscrição numa viagem provisória não confirma presença se o evento virar oficial. Madri 1–5/7 e Noronha 4–12/10 são planos do WhatsApp. XVII confirmado de 11–14/11 pelo Bru.
 - **O grupo em números** é lido ao abrir o destaque no Ranking. Fonte privada `larica/club/chatStats/latest`, sem texto ou mídias do grupo. Para atualizar usando a próxima exportação, executar `python scripts/larica-chat-summary.py <zip ou txt> .private/larica-chat-summary.json`, conferir a janela e executar `node scripts/publish-larica-chat-summary.cjs .private/larica-chat-summary.json --apply` com a sessão administrativa existente. Os aliases do WhatsApp ficam localmente em `.private/larica-chat-aliases.json`. `--seed-schedule` só serve para o cadastro inicial idempotente das três viagens.

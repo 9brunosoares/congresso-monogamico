@@ -3,11 +3,10 @@ import {prepareReportPhoto,validReportPhoto} from './report-photo.js';
 
 const protocol=number=>'LSC-'+String(number).padStart(3,'0');
 
-export function foundCard(item,home=false) {
-  const label=home?'Achados e Perdidos':'Protocolo';
+function foundCard(item) {
   const state=item.returned?'Devolvido':item.claim?'Reconhecido':'Aguardando dono';
   return `<button class="lc-event lc-found-card" type="button" data-found="${esc(item.id)}">
-    <small>${label} · ${protocol(item.number)}</small><b>${esc(item.title)}</b>
+    <small>Protocolo · ${protocol(item.number)}</small><b>${esc(item.title)}</b>
     <span>${esc(item.place)} · ${state}</span><span aria-hidden="true">↗</span>
   </button>`;
 }

@@ -2,9 +2,9 @@ import {esc, name, picture, eventTime, showError, action, formAction, panel, fil
 import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
 import {normalizeHttpsLink} from './official-links.js?v=20261209d';
 import {allDayLabel,calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDay,monthMarkup} from './larica-calendar.js?v=20261210j';
-import {homeMarkup} from './larica-home.js?v=20261210j';
+import {homeMarkup} from './larica-home.js?v=20261210k';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
-import {openFound} from './larica-found.js?v=20261210h';
+import {mountChatSummary} from './larica-chat-summary.js?v=20261210k';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};
 const stamp = value => value?.toMillis?.() || 0;
@@ -33,7 +33,7 @@ function eventCard(event,label) {
 
 export function plannerView(container,api,who,photos,attach,section) {
   const home=section==='home';
-  container.innerHTML=home?'<p role="status"></p><div data-home>Carregando…</div>':`
+  container.innerHTML=home?'<section class="lc-chat-board" aria-label="Top e Bottom do WhatsApp" data-chat-board></section><p role="status"></p><div data-home>Carregando…</div>':`
     <div class="lc-section"><h2>Agenda</h2><div class="lc-actions">
       <button class="lc-primary" type="button" data-add>Marcar rolê</button><button type="button" data-new-proposal>Ver quem anima</button>
     </div></div>
@@ -59,12 +59,12 @@ export function plannerView(container,api,who,photos,attach,section) {
   const status=container.querySelector('[role=status]');
   const proposalsSlot=container.querySelector('[data-proposals]');
   const tripsSlot=container.querySelector('[data-trips]');
-  let events=[],proposals=[],found=[];
+  let events=[],proposals=[];
   let day=calendarDay(),month=calendarMonth(day),loaded=false,lastHome='';
   function draw() {
     if(home){
       if(!loaded)return;
-      const markup=homeMarkup(events,Date.now(),eventCard,proposals[0],found[0]);
+      const markup=homeMarkup(events,Date.now(),eventCard,proposals[0]);
       if(markup!==lastHome){
         homeSlot.innerHTML=markup;
         lastHome=markup;
@@ -142,11 +142,6 @@ export function plannerView(container,api,who,photos,attach,section) {
     if(button.dataset.poll){
       const row=proposals.find(item=>item.id===button.dataset.poll);
       if(row)openPoll(row,api,'agenda',who,attach,proposal=>edit(undefined,proposal));
-      return;
-    }
-    if(button.dataset.found){
-      const item=found.find(row=>row.id===button.dataset.found);
-      if(item)openFound(item,api,who,attach);
       return;
     }
     if(button.dataset.event){
@@ -260,8 +255,8 @@ export function plannerView(container,api,who,photos,attach,section) {
   });
   const clock=home?setInterval(draw,60_000):null;
   const stopProposals=api.polls('agenda',rows=>{proposals=rows;draw();},error=>showError(status,error));
-  const stopFound=home?api.foundItems(rows=>{found=rows;draw();},error=>showError(status,error),true):null;
-  return ()=>{stop();stopProposals();stopFound?.();clearInterval(clock);container.removeEventListener('click',onClick);};
+  const stopSummary=home?mountChatSummary(container.querySelector('[data-chat-board]'),api,photos):null;
+  return ()=>{stop();stopProposals();stopSummary?.();clearInterval(clock);container.removeEventListener('click',onClick);};
 }
 
 function showLocationFeature(slot,api,who,event,photos,mode) {

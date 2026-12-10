@@ -85,11 +85,22 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-home .lc-ticket-actions .lc-primary {color:var(--lc-ink);padding-inline:13px}
 .lc-page .lc-ticket-link {border:0;background:transparent;color:#fff4df;padding:7px 5px}
 .lc-home-queue h3,.lc-calendar-events h3 {margin:0 0 8px}
-.lc-home-links {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lc-home-links {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 78px;gap:8px;align-items:center}
 .lc-home-links button {display:flex;justify-content:space-between;align-items:center;gap:5px;text-align:left;padding:12px;min-height:56px}
 .lc-home-links .lc-home-chat {background:#efd6f6;border-color:#d8aadf}
 .lc-home-links .lc-home-games {background:#fff0a8;border-color:#dfbd5f}
-.lc-home-links .lc-home-found {grid-column:1 / -1;background:#e1ecce;border-color:#b7c89e}
+.lc-home-links .lc-home-found {display:grid;justify-items:center;gap:5px;padding:0;border:0;background:none;text-align:center}
+.lc-found-disc {
+  position:relative;display:block;width:52px;height:52px;border-radius:50%;
+  color:#fff8ed;background:#a92350;border:2px solid #e57a9d;
+  box-shadow:0 3px 0 #692039,inset 0 2px 0 #ffffff30;
+}
+.lc-home-found:active .lc-found-disc {transform:scale(.95)}
+.lc-found-box {position:absolute;top:13px;left:10px;width:23px;height:21px;border:2px solid currentColor;border-radius:3px}
+.lc-found-box::after {content:"";position:absolute;top:5px;left:0;right:0;border-top:2px solid currentColor}
+.lc-found-lens {position:absolute;top:23px;left:23px;width:11px;height:11px;border:2px solid currentColor;border-radius:50%;background:#a92350}
+.lc-found-lens::after {content:"";position:absolute;top:8px;left:7px;width:8px;height:2px;background:currentColor;border-radius:2px;transform:rotate(45deg);transform-origin:left center}
+.lc-found-label {max-width:72px;border:1px solid var(--lc-line);border-radius:10px;background:#fff9eb;padding:2px 5px;font-size:11px;line-height:1.12}
 .lc-home-links span {flex:none}
 .lc-page .lc-found-card {background:#eff3e3;border-color:#b7c89e}
 .lc-page .lc-poll-card {background:#f1e2f7;border-color:#cbb0d4}
@@ -127,21 +138,40 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-agenda-trips {margin-top:24px}
 .lc-event-plan {color:var(--lc-purple);font-weight:800}
 .lc-form [hidden] {display:none}
-.lc-chat-summary {margin:0 0 18px;padding:12px;border:1px solid #cbb0d4;border-radius:12px;background:#f1e2f7}
-.lc-chat-summary > summary {cursor:pointer;font-weight:800;color:var(--lc-purple);padding:6px}
-.lc-chat-summary p {font-size:14px}
-.lc-chat-summary .lc-chat-period {color:#5b4764}
-.lc-chat-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:12px}
-.lc-chat-metrics>div {display:grid;padding:9px;background:#fff9eb;border-radius:8px}
-.lc-chat-metrics strong {font-size:24px;line-height:1.1}
-.lc-chat-metrics span {font-size:13px}
-.lc-chat-speakers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}
-.lc-chat-speakers section {padding:8px 10px;background:#fff9eb;border-radius:8px}
-.lc-chat-speakers h3 {margin:0 0 6px;font-size:15px}
-.lc-chat-speakers ol {list-style:none;margin:0;padding:0}
-.lc-chat-speakers li {display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:7px;padding-block:4px}
-.lc-chat-speakers .lc-avatar {width:26px;height:26px}
-.lc-chat-speakers li>span:last-child {font-variant-numeric:tabular-nums}
+.lc-chat-board:not(:empty) {margin-bottom:20px}
+.lc-chat-board-head {padding:0 2px}
+.lc-chat-board-head h2 {margin:0;color:var(--lc-ink)}
+.lc-chat-board-head p {margin:3px 0 10px;color:#594663;font-size:12px}
+.lc-chat-side {position:relative;isolation:isolate;overflow:hidden;border-radius:16px;padding:12px 13px 10px}
+.lc-chat-side--loud {background:#49216d;color:#fff7e7;box-shadow:0 3px 0 #26113b}
+.lc-chat-side--quiet {margin-top:9px;background:#e7ddef;color:#392947;border:1px solid #d2c0db}
+.lc-chat-side--loud::before {
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:repeating-radial-gradient(ellipse at 84% -20%,#c484ff40 0 1px,transparent 2px 12px);
+  mask-image:linear-gradient(110deg,transparent 30%,#000 92%);
+}
+.lc-chat-side-head {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.lc-page .lc-chat-side h3 {margin:0;font:800 clamp(22px,6.7vw,32px)/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.03em}
+.lc-chat-side-head p {margin:2px 0 0;font-size:12px}
+.lc-chat-side--loud .lc-chat-side-head {color:var(--lc-yellow)}
+.lc-chat-signal {height:26px;display:flex;align-items:center;gap:3px;padding-inline:6px}
+.lc-chat-signal i {width:4px;height:var(--signal,26px);display:block;background:currentColor;border-radius:4px}
+.lc-chat-signal i:is(:first-child,:last-child) {--signal:8px}
+.lc-chat-signal i:is(:nth-child(2),:nth-child(4)) {--signal:17px}
+.lc-chat-side--quiet .lc-chat-signal {color:#695377}
+.lc-chat-side--quiet .lc-chat-signal i {height:3px;width:7px}
+.lc-chat-side--quiet .lc-chat-signal i:last-child {height:8px;width:8px;border:1px solid currentColor;background:none;border-radius:50%}
+.lc-chat-side ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:0;text-align:center}
+.lc-chat-side li {display:grid;justify-items:center;gap:2px;min-width:0;padding:5px 1px;border-radius:10px;font-size:13px;line-height:1.12}
+.lc-chat-side--loud li {background:#26113bbd}
+.lc-chat-side--quiet li {border:1px dashed #ac95b6;background:#f1e9f5}
+.lc-chat-side li>b {font-size:14px;overflow-wrap:anywhere}
+.lc-chat-side li strong {font-variant-numeric:tabular-nums}
+.lc-chat-unit {font-size:10px}
+.lc-chat-portrait {display:grid;place-items:center;margin-bottom:2px}
+.lc-chat-side--loud .lc-chat-portrait {border:2px solid #ffe65e;padding:2px;border-radius:50%}
+.lc-chat-side--loud .lc-avatar {width:42px;height:42px}
+.lc-chat-side--quiet .lc-avatar {width:30px;height:30px;filter:saturate(.35)}
 .lc-event b,.lc-event>span:not([aria-hidden]) {overflow-wrap:anywhere}
 .lc-dialog {width:min(540px,calc(100% - 24px));max-height:93dvh;border:1px solid var(--lc-ink);border-radius:17px;background:var(--lc-page);padding:18px;overscroll-behavior:contain}
 .lc-dialog::backdrop {background:#1c1127aa}

@@ -103,9 +103,8 @@ export function laricaData(who, uid) {
       batch.update(ref('votings',scope,'polls',id),{['counts.'+choice]:increment(1),total:increment(1)});
       return batch.commit();
     },
-    foundItems(next,error,recent=false) {
-      return watch(recent?query(list('foundItems'),where('returned','==',false)):query(list('foundItems'),orderBy('number','desc')),
-        snap=>next(records(snap).sort((a,b)=>b.number-a.number)),error);
+    foundItems(next,error) {
+      return watch(query(list('foundItems'),orderBy('number','desc')),snap=>next(records(snap)),error);
     },
     foundItem(id,next,error) {
       return watch(ref('foundItems',id),snap=>next(snap.data()),error);
