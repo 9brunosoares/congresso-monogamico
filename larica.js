@@ -1,5 +1,5 @@
 import {laricaData} from './larica-data.js?v=20261210k';
-import {plannerView} from './larica-agenda.js?v=20261210k';
+import {plannerView} from './larica-agenda.js?v=20261210l';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261210k';
 import {gamesView} from './larica-games.js?v=20261210i';
@@ -20,7 +20,12 @@ export function mountLarica(root,{who,uid,onLogout}) {
         <img class="lc-mark" src="assets/larica/club-mark-192.png" width="46" height="46" alt="">
         <h1>Larica <span>Social Club</span></h1>
       </div>
+      <div class="lc-top-actions">
+        <button class="lc-found-shortcut" type="button" data-open-section="found" aria-label="Achados e Perdidos" title="Achados e Perdidos">
+          <span class="lc-found-disc" aria-hidden="true"><span class="lc-found-box"></span><span class="lc-found-lens"></span></span>
+        </button>
         <button type="button" class="lc-profile" aria-label="Meu perfil" data-profile>${picture(who)} <span>${esc(name(who))}</span></button>
+      </div>
       </header><p class="lc-error" role="status" data-shell-status></p>
       <main class="lc-main"></main>
     </div>
@@ -79,7 +84,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
     const button=event.target.closest('[data-lc-nav]');
     if(button)activate(button.dataset.lcNav);
   };
-  main.addEventListener('click',event=>{
+  page.addEventListener('click',event=>{
     const section=event.target.closest('[data-open-section]')?.dataset.openSection;
     if(!section)return;
     activate(section);

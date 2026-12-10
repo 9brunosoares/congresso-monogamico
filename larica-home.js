@@ -29,10 +29,6 @@ export function homeMarkup(events,now,eventCard,proposal) {
     <div class="lc-home-links">
       <button class="lc-home-chat" type="button" data-open-section="chat">Chat anônimo <span aria-hidden="true">↗</span></button>
       <button class="lc-home-games" type="button" data-open-section="games">Jogos <span aria-hidden="true">↗</span></button>
-      <button class="lc-home-found" type="button" data-open-section="found">
-        <span class="lc-found-disc" aria-hidden="true"><span class="lc-found-box"></span><span class="lc-found-lens"></span></span>
-        <span class="lc-found-label">Achados e Perdidos</span>
-      </button>
     </div>
   </section>`;
 }

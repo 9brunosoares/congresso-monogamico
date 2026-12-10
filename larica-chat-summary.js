@@ -2,7 +2,6 @@ import {CLUB_IDS} from './larica-model.js?v=20261209b';
 import {esc,name,picture} from './larica-ui.js?v=20261209b';
 
 const count = new Intl.NumberFormat('pt-BR');
-const date = new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
 
 function panel(title,caption,kind,rows,photos) {
   return `<section class="lc-chat-side lc-chat-side--${kind}" aria-label="${title}, ${caption}">
@@ -23,9 +22,9 @@ function markup(summary,photos) {
   const most=[...rows].sort((a,b)=>b.total-a.total||byName(a,b)).slice(0,3);
   const least=rows.sort((a,b)=>a.total-b.total||byName(a,b)).slice(0,3);
   return `<header class="lc-chat-board-head"><h2 id="lc-chat-board-title">Top &amp; Bottom</h2>
-    <p>WhatsApp · ${esc(date.formatRange(new Date(summary.start),new Date(summary.end)))}</p></header>
-    ${panel('No megafone','Quem mais falou','loud',most,photos)}
-    ${panel('Na moita','Quem menos falou','quiet',least,photos)}`;
+    <p>nos últimos meses</p></header>
+    ${panel('Os podcasters','Quem mais falou no grupo','loud',most,photos)}
+    ${panel('Os infiltrados','Quem menos falou no grupo','quiet',least,photos)}`;
 }
 
 export function mountChatSummary(target,api,photos) {

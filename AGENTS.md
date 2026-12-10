@@ -1,6 +1,7 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
 ## Top & Bottom na Home (10/12/2026)
+- Front-end `20261210l`: **Os podcasters** e **Os infiltrados** no Top & Bottom. Achados e Perdidos fica no cabeçalho, entre a marca e o perfil.
 - Front-end `20261210k`: o Início abre com os três maiores e menores volumes de mensagens. Eventos vêm na sequência. A leitura continua na mesma fonte privada do WhatsApp. Achados e Perdidos vira um atalho circular na Home, e o Ranking volta a exibir apenas o Ranking das malucas.
 
 ## Viagens de 2027 e O grupo em números (10/12/2026)
