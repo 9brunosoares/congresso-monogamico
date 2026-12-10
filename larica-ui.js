@@ -5,8 +5,16 @@ export const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
 })[char]);
 export const name = id => PROFILES[id]?.nick || '';
-export const picture = (id, image) => `<span class="lc-avatar" aria-hidden="true">${esc(name(id)[0])}
-  ${validReportPhoto(image)?`<img src="${image}" alt="">`:PROFILES[id]&&!['thiaga','caio'].includes(id)?`<img src="img/${id}.jpg" alt="">`:''}</span>`;
+export function picture(id,image) {
+  const person=PROFILES[id],uploaded=validReportPhoto(image);
+  const source=uploaded?image:person&&!['thiaga','caio'].includes(id)?'img/'+id+'.jpg':'';
+  const frame=uploaded?null:person?.frame;
+  const style=frame?crop(frame):'';
+  return `<span class="lc-avatar" aria-hidden="true">${esc(person?.nick[0])}${source?`<img src="${source}" alt="" ${style}>`:''}</span>`;
+}
+function crop([width,height,x,y,side]) {
+  return `style="width:${100*width/side}%;height:${100*height/side}%;left:${-100*x/side}%;top:${-100*y/side}%;object-fit:fill;max-width:none"`;
+}
 export const money = cents => (cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 export const eventTime = new Intl.DateTimeFormat('pt-BR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Sao_Paulo'});
 

@@ -1,4 +1,4 @@
-import {esc, name, picture, eventTime, showError, action, formAction, panel, fileForm} from './larica-ui.js?v=20261209a';
+import {esc, name, picture, eventTime, showError, action, formAction, panel, fileForm} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};

@@ -69,6 +69,16 @@ const {context} = require('./firebase-context.cjs');
   }
   check('ranking antes de votar',{relative:rank,method:'get',mocks:[mock('exists',club+ballot,false)],allow:false});
   check('ranking após votar',{relative:rank,method:'get',mocks:[mock('exists',club+ballot,true)]});
+  const score={score:25,updatedAt:now},canPath='/canScores/caio';
+  check('primeiro recorde de latinhas',{relative:canPath,data:score});
+  check('recorde melhor de latinhas',{relative:canPath,method:'update',data:score,before:{score:24,updatedAt:prior}});
+  check('recorde pior de latinhas',{relative:canPath,method:'update',data:score,before:{score:26,updatedAt:prior},allow:false});
+  check('recorde igual de latinhas',{relative:canPath,method:'update',data:score,before:{score:25,updatedAt:prior},allow:false});
+  check('recorde alheio de latinhas',{relative:'/canScores/thiaga',data:score,allow:false});
+  check('recorde fracionário',{relative:canPath,data:{...score,score:9.5},allow:false});
+  check('recorde acima da faixa',{relative:canPath,data:{...score,score:1001},allow:false});
+  check('ranking de latinhas para membros',{relative:canPath,method:'list'});
+  check('ranking de latinhas fechado a visitantes',{who:null,relative:canPath,method:'list',allow:false});
 
   const c=await context();
   try {

@@ -1,16 +1,15 @@
-import {CLUB_IDS} from './larica-model.js?v=20261209a';
+import {CLUB_IDS} from './larica-model.js?v=20261209b';
 import {ledgerBalances, moneyToCents, simplifiedTransfers} from './finance.js?v=20261209a';
 import {PIX_TYPES} from './pix.js?v=20261107c';
-import {esc, name, money, showError, formAction, action, panel} from './larica-ui.js?v=20261209a';
+import {esc, name, money, showError, formAction, action, panel} from './larica-ui.js?v=20261209b';
 
 const options = (current, skipped) => CLUB_IDS.filter(id=>id!==skipped)
   .map(id=>`<option value="${id}" ${id===current?'selected':''}>${esc(name(id))}</option>`).join('');
 
-export function financeView(container,api,who,attach,openArchive) {
+export function financeView(container,api,who,attach) {
   container.innerHTML=`<h2>Racha Conta</h2><div class="lc-actions">
     <button class="lc-primary" type="button" data-expense>Lançar gasto</button>
     <button type="button" data-payment>Registrar pagamento</button><button type="button" data-pix>Minha chave Pix</button>
-    ${openArchive?'<button type="button" data-archive>Racha do Congresso XVI ↗</button>':''}
     </div><p role="status"></p><div data-accounts>Carregando saldos…</div>`;
   const status=container.querySelector('[role=status]'),target=container.querySelector('[data-accounts]');
   const state={};
@@ -65,7 +64,6 @@ export function financeView(container,api,who,attach,openArchive) {
       <button class="lc-primary" type="submit">Salvar chave</button><p role="status"></p></form>`));
     formAction(view.dialog.querySelector('form'),async fields=>{await api.savePix(fields.get('type'),fields.get('value'));view.close();});
   };
-  if(openArchive) container.querySelector('[data-archive]').onclick=openArchive;
   target.onclick=event=>{
     const button=event.target.closest('button');
     if(!button)return;

@@ -1101,6 +1101,15 @@ service cloud.firestore {
     allow read: if isClubMember();
     allow create, update: if isClubMember() && id == personId() && isValidPix(request.resource.data);
    }
+   function validCanScore(d) {
+    return only(d,['score','updatedAt']) && d.score is int && d.score > 0 && d.score <= 1000 && stamp(d);
+   }
+   match /canScores/{id} {
+    allow read: if isClubMember();
+    allow create: if isClubMember() && id == personId() && validCanScore(request.resource.data);
+    allow update: if isClubMember() && id == personId() && validCanScore(request.resource.data)
+     && request.resource.data.score > resource.data.score;
+   }
    function ballotPath() { return /databases/$(database)/documents/larica/club/ballots/$(personId()); }
    function tallyPath() { return /databases/$(database)/documents/larica/club/ranking/main; }
    function beforeBallot() { return exists(ballotPath()) ? get(ballotPath()).data : {'scores':{},'revision':0,'order':[]}; }

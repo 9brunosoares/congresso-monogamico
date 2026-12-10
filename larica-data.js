@@ -36,6 +36,21 @@ export function laricaData(who, uid) {
     ownPhoto(next, error) {
       return watch(ref('photos',who), snap => next(snap.data()?.image || ''), error);
     },
+    canScores(next,error) {
+      return watch(query(list('canScores'),orderBy('score','desc'),limit(CLUB_IDS.length)),snap=>next(records(snap)),error);
+    },
+    saveCanScore(score) {
+      online();
+      if(!Number.isInteger(score)||score<1||score>1000)throw Error('Pontuação inválida.');
+      const record=ref('canScores',who);
+      return runTransaction(db,async tx=>{
+        const before=(await tx.get(record)).data()?.score||0;
+        if(score<=before)return false;
+        online();
+        tx.set(record,{score,updatedAt:serverTimestamp()});
+        return true;
+      });
+    },
     savePhoto(image) { online(); return setDoc(ref('photos',who), {image, updatedAt:serverTimestamp()}); },
     changePin(pin) { online(); validatePin(pin); return updatePassword(user(),pin); },
     agenda(next,error) {

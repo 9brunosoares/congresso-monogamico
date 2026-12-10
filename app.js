@@ -10,7 +10,7 @@ import {bindAgendaSwipe,adjacentDay} from './agenda-gesture.js';
 import {PEOPLE, P, ALL, EMOJIS} from './roster.js?v=20261120j';
 import {dayKey,tripStarted,tripPhotoDay,votingOpen,missedVotePoints,VOTE_DAYS,votingKey,resultDay,alreadyVotedMessage,scoringPoints,notice} from './shared.js?v=20261122e';
 import * as backend from './backend.js?v=20261209a';
-import {APP_PEOPLE, ARCHIVE_IDS, CLUB_IDS, NEW_PEOPLE, PROFILES} from './larica-model.js?v=20261209a';
+import {APP_PEOPLE, ARCHIVE_IDS, CLUB_IDS, NEW_PEOPLE, PROFILES} from './larica-model.js?v=20261209b';
 import {nanuAgendaAccess} from './nanu-poll-model.js?v=20261121t';
 import {igorAgendaAccess} from './igor-poll-model.js?v=20261121p';
 import {openTravelMap} from './mapa-viagem.js?v=20261122m';
@@ -879,7 +879,6 @@ function simulateTrip(){
  }});
 }
 function go(t){
- if(clubArchive&&!financeTabs.has(t))return;
  if(farewellOwner&&t!=='despedida'&&!financeTabs.has(t))return;
  if(t==='tribunal'&&!isAdm())return;
  if(t==='programa')day=currentAgendaDay();
@@ -895,53 +894,51 @@ function go(t){
 function chatSeenKey(){return 'xvi-chat-seen-'+S.me;}
 function unreadChat(){try{return !!S.latestChat&&S.latestChat!==localStorage.getItem(chatSeenKey());}catch{return false;}}
 function scrollChat(){requestAnimationFrame(()=>{if(tab!=='fofoca')return;scrollTo(0,document.documentElement.scrollHeight);try{if(S.latestChat)localStorage.setItem(chatSeenKey(),S.latestChat);document.querySelector('[data-go="fofoca"] .notice-dot')?.remove();}catch{}});}
-let clubArchive=false, clubScreen, clubLoading=false, archiveProfile;
-function renderClub(initial='agenda'){
+let clubScreen, clubLoading=false, archiveProfile;
+function renderClub(){
  if(clubScreen||clubLoading)return;
  const {uid,me:who}=S;
  if(!uid)return;
  clubLoading=true;
  $('#root').innerHTML='<div class="app login"><p role="status">Abrindo a Larica…</p></div>';
- import('./larica.js?v=20261209a').then(({mountLarica})=>{
-  if(S.uid!==uid||S.me!==who||clubArchive)return;
-  clubScreen=mountLarica($('#root'),{who,uid,initial,onLogout:backend.logout,
-   openArchive:P[who]?()=>{clubScreen.close();clubScreen=null;clubArchive=true;tab='contas';render();}:undefined});
+ import('./larica.js?v=20261209b').then(({mountLarica})=>{
+  if(S.uid!==uid||S.me!==who)return;
+  clubScreen=mountLarica($('#root'),{who,uid,onLogout:backend.logout});
  }).catch(error=>{
   if(S.uid!==uid)return;
   $('#root').innerHTML='<div class="app login"><p role="alert">Não foi possível abrir a Larica.</p><button type="button" class="btn" id="lcRetry">Tentar novamente</button></div>';
-  $('#lcRetry').onclick=()=>renderClub(initial);
+  $('#lcRetry').onclick=renderClub;
   console.error(error);
  }).finally(()=>{clubLoading=false;if(S.uid!==uid)render();});
 }
 async function showArchiveProfile(){
  const {uid,me:who}=S;
  if(!uid||archiveProfile?.dialog.open)return;
- const {openProfile,laricaData}=await import('./larica.js?v=20261209a');
+ const {openProfile,laricaData}=await import('./larica.js?v=20261209b');
  if(S.uid===uid&&!archiveProfile?.dialog.open)archiveProfile=openProfile(laricaData(who,uid),who,backend.logout);
 }
 function render(){
-  if(clubOn()&&S.ready&&CLUB_IDS.includes(S.me)&&!clubArchive){
+  if(clubOn()&&S.ready&&CLUB_IDS.includes(S.me)){
    backend.setView?.('larica');renderClub();return;
   }
   backend.setView?.(tab==='saldo'?'contas':tab);
   if(!S.ready){$('#root').innerHTML=`<div class="app login">${loader()}<h2>Conectando ao congresso…</h2><p class="muted" role="status">${esc(S.error||'Carregando seus dados.')}</p>${S.error?'<button class="btn" id="retry" type="button">Tentar novamente</button>':''}</div>`;const retry=$('#retry');if(retry)retry.onclick=()=>location.reload();return;}
   if(!S.me || !P[S.me]){ viewLogin(); return; }
   const archived=clubOn()&&ARCHIVE_IDS.includes(S.me);
-  if(!clubArchive&&(archived||(finaleEnabled()&&S.reviewed))&&!farewellOwner){enterFarewell();return;}
+  if((archived||(finaleEnabled()&&S.reviewed))&&!farewellOwner){enterFarewell();return;}
   if(farewellOwner&&tab==='despedida'){
    if(!$('#root').querySelector('.finale-stage'))$('#root').innerHTML=farewellScreen(false,clubOn());
    return;
   }
-  if(finaleEnabled()&&!farewellOwner&&!clubArchive&&!S.loaded?.reviewReceipt&&!S.error){
+  if(finaleEnabled()&&!farewellOwner&&!S.loaded?.reviewReceipt&&!S.error){
    $('#root').innerHTML='<div class="app login">'+loader()+'<p role="status">Abrindo o congresso…</p></div>';return;
   }
   if(!openedProfiles.has(S.me)){openedProfiles.add(S.me);discovery.record(S.me,'open');}
   if(tab==='programa'||tab==='contas')discovery.record(S.me,tab);
   if(tab==='inicio'&&discovery.portal(S.me)&&!portalAppearedAt)portalAppearedAt=Date.now();
   const body = ({inicio:viewInicio,fotos:()=>tripFeed(true),programa:viewPrograma,placar:viewPlacar,querido:viewQuerido,contas:viewContas,saldo:viewPersonalBalance,pagamentos:viewPayments,historico:viewFinanceHistory,fechamento:viewClosing,fofoca:viewFofoca,mural:viewMural,tribunal:viewTribunal}[tab]||viewInicio)();
-  if(farewellOwner||clubArchive){
-   const back=clubArchive?'<button class="link" type="button" data-larica-return>← Larica</button>':'<button class="link" type="button" data-go="despedida">← Encerramento</button>';
-   $('#root').innerHTML=`<div class="app auth-view"><header class="finale-finance-header">${back}<button class="link" type="button" id="exitFinaleAccount">Sair da conta</button></header><h1 class="page-title">${clubArchive?'Racha do Congresso XVI':'Racha Conta'}</h1>${S.error?`<p role="alert">${esc(S.error)}</p><button class="link" id="retrySync" type="button">Tentar novamente</button>`:''}<main>${body}</main></div>`;
+  if(farewellOwner){
+   $('#root').innerHTML=`<div class="app auth-view"><header class="finale-finance-header"><button class="link" type="button" data-go="despedida">← Encerramento</button><button class="link" type="button" id="exitFinaleAccount">Sair da conta</button></header><h1 class="page-title">Racha Conta</h1>${S.error?`<p role="alert">${esc(S.error)}</p><button class="link" id="retrySync" type="button">Tentar novamente</button>`:''}<main>${body}</main></div>`;
    for(const id of busyActions){const button=document.getElementById(id);if(button)button.disabled=true;}
    refreshRecipientPix();return;
   }
@@ -1012,7 +1009,6 @@ document.addEventListener('click',e=>{
  const tripDelete=e.target.closest('[data-trip-delete]');if(tripDelete){sheetDeleteTripPhoto(tripDelete.dataset.tripDelete);return;}
  if(e.target.closest('#addTripPhoto')){sheetTripPhoto();return;}
  if(e.target.closest('#exitFinaleAccount')){const b=e.target.closest('button');void act(b,()=>backend.logout());return;}
- if(e.target.closest('[data-larica-return]')){clubArchive=false;tab='inicio';backend.setView?.('larica');renderClub('finance');return;}
  if(e.target.closest('[data-larica-profile]')){void showArchiveProfile().catch(()=>toast('Não foi possível abrir seu perfil.'));return;}
  if(e.target.closest('#simulateTrip')){simulateTrip();return;}
  if(e.target.closest('[data-open-wrapped]')){void showWrapped().catch(()=>toast('Não foi possível abrir o Wrapped. Tente novamente.'));return;}
@@ -1065,7 +1061,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 render();
 backend.start(data=>{
- if(S.uid!==data.uid){clubScreen?.close();clubScreen=null;clubArchive=false;archiveProfile?.close();archiveProfile=null;}
+ if(S.uid!==data.uid){clubScreen?.close();clubScreen=null;archiveProfile?.close();archiveProfile=null;}
  if(S.uid!==data.uid)xviiRanking?.close();
  const chat=$('#chatIn'),draft=chat?.value,focused=document.activeElement===chat,position=chat?.selectionStart;
  const previous=S.me,wasReady=S.ready;S=data;if(previous!==S.me){wrapped?.close();if(farewellOwner){farewellOwner=null;tab='inicio';document.querySelector('.finale-transition')?.remove();}congressReview?.close();congressReview=null;travelMap?.close();dailyQuiz?.close();dailyQuiz=null;nanuPoll?.close();nanuPoll=null;igorPoll?.close();igorPoll=null;presentationRanking?.close();presentationRanking=null;loginPerson=null;enterChat=tab==='fofoca';qDraft={};chatColors.reset();}

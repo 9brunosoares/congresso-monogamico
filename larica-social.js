@@ -1,5 +1,5 @@
-import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209a';
-import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209a';
+import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209b';
+import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209b';
 
 export function chatView(container,api) {
   container.innerHTML=`<h2>Chat anônimo</h2><button type="button" data-older hidden>Ver mensagens anteriores</button>
