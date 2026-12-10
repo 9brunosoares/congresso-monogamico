@@ -57,6 +57,8 @@ html[data-larica="on"] .lc-page, .lc-dialog {color-scheme:light;color:var(--lc-i
 .lc-pin {position:absolute;translate:-50% -100%;padding:2px 5px;border-radius:6px;background:var(--lc-yellow);color:var(--lc-ink);border:1px solid var(--lc-ink);font-size:11px;pointer-events:none}
 .lc-actions button[aria-pressed=true] {background:var(--lc-yellow)}
 .lc-note {white-space:pre-wrap;overflow-wrap:anywhere}
+.lc-event-url {display:inline-block;margin:4px 0 14px;padding:8px 12px;min-height:44px;border:1px solid var(--lc-line);border-radius:10px;background:#fff9eb;color:var(--lc-purple);font-weight:750;text-decoration:none}
+.lc-event-url:focus-visible {outline:3px solid #7143a9;outline-offset:2px}
 .lc-list {display:grid;gap:6px;list-style:none;padding:0;margin:12px 0}
 .lc-list li {display:flex;align-items:center;gap:7px;padding:8px;background:#fff9eb;border:1px solid var(--lc-line);border-radius:10px;overflow-wrap:anywhere}
 .lc-list li>:first-child {flex-shrink:0}

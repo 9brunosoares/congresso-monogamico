@@ -67,4 +67,4 @@ export function initializeInstallation(env,loadApp){
  });
  if(!open())show();
 }
-if(typeof window!=='undefined')initializeInstallation(window,()=>import('./app.js?v=20261209c'));
+if(typeof window!=='undefined')initializeInstallation(window,()=>import('./app.js?v=20261209d'));

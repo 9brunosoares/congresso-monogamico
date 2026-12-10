@@ -1,5 +1,6 @@
 import {esc, name, picture, eventTime, showError, action, formAction, panel, fileForm} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
+import {normalizeHttpsLink} from './official-links.js?v=20261209d';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};
 const stamp = value => value?.toMillis?.() || 0;
@@ -12,6 +13,14 @@ function mapMode(event,who,now) {
   return who==='igor'?'prepare':'';
 }
 
+function eventLink(input) {
+  const url=normalizeHttpsLink(input);
+  if(!url)return '';
+  const canonical=new URL(url).href;
+  if(canonical.length>2000)throw Error('O link é longo demais.');
+  return canonical;
+}
+
 export function agendaView(container,api,who,photos,attach) {
   container.innerHTML='<div class="lc-section"><h2>Agenda</h2><button class="lc-primary" type="button" data-add>Novo evento</button></div><p role="status"></p><div data-events>Carregando…</div>';
   const list=container.querySelector('[data-events]');
@@ -22,23 +31,24 @@ export function agendaView(container,api,who,photos,attach) {
       <label>Início em São Paulo<input name="date" required type="datetime-local" value="${dateInput(previous?.start)}"></label>
       <label>Local<input name="place" maxlength="160" value="${esc(previous?.place)}"></label>
       <label>Detalhes<textarea name="note" maxlength="600">${esc(previous?.note)}</textarea></label>
+      <label>Link do evento (opcional)<input name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://" maxlength="2000" value="${esc(previous?.url)}"></label>
       <label class="lc-map-choice"><input type="checkbox" name="withMap" ${previous?.withMap===true?'checked':''}> Evento com mapa</label>
-      <label data-end-field>Fim em São Paulo<input name="end" type="datetime-local" value="${dateInput(previous?.end)}"></label>
+      <label><span data-end-label>Fim em São Paulo</span><input name="end" type="datetime-local" value="${dateInput(previous?.end)}"></label>
       <button class="lc-primary" type="submit">Salvar evento</button><p role="status"></p></form>`));
     const form=view.dialog.querySelector('form'),toggle=form.elements.withMap,endField=form.elements.end;
     function updateEnd() {
-      form.querySelector('[data-end-field]').hidden=!toggle.checked;
       endField.required=toggle.checked;
-      endField.disabled=!toggle.checked;
+      form.querySelector('[data-end-label]').textContent=toggle.checked?'Fim em São Paulo':'Fim em São Paulo (opcional)';
     }
     toggle.onchange=updateEnd;
     updateEnd();
     formAction(form,async fields=>{
       const title=fields.get('title').trim(),start=parseDate(fields.get('date')),withMap=fields.has('withMap');
-      const end=withMap?parseDate(fields.get('end')):null;
+      const end=fields.get('end')?parseDate(fields.get('end')):null;
       if(!title||!Number.isSafeInteger(start)||start<=0||start>=4133980800000)throw Error('Confira o nome e a data.');
-      if(withMap&&(!Number.isSafeInteger(end)||end<=start||end>=4133980800000))throw Error('O fim precisa ser depois do início.');
-      await api.saveEvent({title,start,end,withMap,place:fields.get('place').trim(),note:fields.get('note').trim()},previous);
+      if((withMap||end!==null)&&(!Number.isSafeInteger(end)||end<=start||end>=4133980800000))throw Error('O fim precisa ser depois do início.');
+      const url=eventLink(fields.get('url'));
+      await api.saveEvent({title,start,end,withMap,url,place:fields.get('place').trim(),note:fields.get('note').trim()},previous);
       view.close();
     });
   }
@@ -49,9 +59,12 @@ export function agendaView(container,api,who,photos,attach) {
     if(selected&&!selected.cancelled) openEvent(selected);
   };
   function openEvent(event) {
+    let url='';
+    try { url=eventLink(event.url); } catch {}
     const view=attach(panel(event.title,`<p>${esc(eventTime.format(event.start))}${event.place?` · ${esc(event.place)}`:''}</p>
-      ${event.withMap===true&&event.end?`<p>Até ${esc(eventTime.format(event.end))}</p>`:''}
+      ${event.end?`<p>Até ${esc(eventTime.format(event.end))}</p>`:''}
       ${event.note?`<p class="lc-note">${esc(event.note)}</p>`:''}
+      ${url?`<a class="lc-event-url" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Abrir link do evento ↗</a>`:''}
       <div class="lc-section"><h3>Presença</h3><button type="button" class="lc-primary" data-rsvp disabled>Confirmar presença</button></div>
       <p data-attendees>Carregando…</p>
       <div data-location-feature></div>

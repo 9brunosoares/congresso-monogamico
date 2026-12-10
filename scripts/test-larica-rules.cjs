@@ -34,6 +34,12 @@ const {context} = require('./firebase-context.cjs');
   check('confirma presença em evento legado',{relative:event+'/rsvps/caio',data:{going:true,updatedAt:now},mocks:[parentFor(eventData)]});
   check('confirma presença em evento sem mapa',{relative:event+'/rsvps/caio',data:{going:true,updatedAt:now},mocks:[parentFor({...eventData,withMap:false,end:null})]});
   check('cadastro sem mapa',{relative:event,data:{...eventData,withMap:false,end:null}});
+  check('horário de fim sem mapa',{relative:event,data:{...active,withMap:false}});
+  check('link vazio',{relative:event,data:{...eventData,url:''}});
+  check('link HTTPS de ingressos',{relative:event,data:{...active,withMap:false,url:'https://shotgun.live/events/festa-da-firma-2026?from=larica#tickets'}});
+  for(const url of ['http://example.com','javascript:alert(1)','https://nome:senha@example.com','https://example.com/ espaço','https://em\u005C.example.com','https://example.com/'+('x'.repeat(2000))]){
+    check('link inválido '+url.slice(0,40),{relative:event,data:{...eventData,url},allow:false});
+  }
   check('cadastro com mapa e horário',{relative:event,data:active});
   check('mapa sem fim',{relative:event,data:{...active,end:null},allow:false});
   check('mapa com fim antes do início',{relative:event,data:{...active,end:active.start-1},allow:false});
