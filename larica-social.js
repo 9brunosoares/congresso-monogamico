@@ -36,6 +36,7 @@ export function chatView(container,api) {
   });
   const stopOwned=api.ownedMessages(value=>{owned=value;draw();},report);
   const stopChat=api.chat((value,last,hasMore)=>{
+    if(closed||!container.isConnected)return;
     const atBottom=document.documentElement.scrollHeight-window.scrollY-window.innerHeight<140;
     if(archive.size)for(const row of head)archive.set(row.id,row);
     else {cursor=last;more=hasMore;}

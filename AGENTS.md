@@ -1,5 +1,9 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Navegação da Larica (10/12/2026)
+- A Larica isola seus cliques dos controles do XVI. Abrir o registro de pagamento do clube deixa apenas o diálogo da Larica, de modo que a navegação volta a receber toques ao fechá-lo.
+- Cada aba tem seu próprio conteúdo e encerra a escuta da anterior. Uma falha na abertura mostra a opção de tentar novamente e as outras abas continuam disponíveis. Front-end `20261210c`.
+
 ## Início e calendário da Larica (10/12/2026)
 - Início destaca o próximo evento, ou o evento em curso com fim cadastrado, com acesso ao mesmo detalhe da Agenda. Mostra até dois eventos seguintes e atalhos para Chat e Jogos.
 - Agenda abre no dia atual de São Paulo e permite selecionar a data e navegar por mês. Um evento com fim definido aparece em todos os dias que ocupa. Fim à meia-noite não ocupa o dia seguinte. Cadastro, presença, links e mapas usam as mesmas operações existentes. Front-end `20261210b`.

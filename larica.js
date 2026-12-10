@@ -1,7 +1,7 @@
 import {laricaData} from './larica-data.js?v=20261209b';
 import {plannerView} from './larica-agenda.js?v=20261210b';
 import {financeView} from './larica-finance.js?v=20261209b';
-import {chatView,rankingView} from './larica-social.js?v=20261209b';
+import {chatView,rankingView} from './larica-social.js?v=20261210c';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
 
 export {openProfile};
@@ -15,7 +15,7 @@ const navigation = [['home','Início'],['agenda','Agenda'],['chat','Chat'],['gam
 
 export function mountLarica(root,{who,uid,onLogout}) {
   const api=laricaData(who,uid), dialogs=new Set(), photos={};
-  let stopView;
+  let stopView,activeSection,viewFailed=false;
   root.innerHTML=`<div class="lc-page">
     <header class="lc-top"><div class="lc-brand">
       <img class="lc-mark" src="assets/larica/club-mark-192.png" width="46" height="46" alt="">
@@ -36,27 +36,36 @@ export function mountLarica(root,{who,uid,onLogout}) {
     Object.assign(photos,value);
     profile.innerHTML=`${picture(who,photos[who])} <span>${esc(name(who))}</span>`;
   },error=>showError(root.querySelector('[data-shell-status]'),error));
+  function releaseView() {
+    const stop=stopView;
+    stopView=undefined;
+    try{stop?.();}catch(error){console.error(error);}
+  }
   function activate(section) {
-    stopView?.();
+    if(section===activeSection&&!viewFailed)return;
+    if(main.contains(document.activeElement))document.activeElement.blur();
+    releaseView();
+    const content=document.createElement('div');
+    main.replaceChildren(content);
     const views={
-      home:()=>plannerView(main,api,who,photos,attach,'home'),
-      agenda:()=>plannerView(main,api,who,photos,attach,'agenda'),
-      chat:()=>chatView(main,api),
-      finance:()=>financeView(main,api,who,attach),
-      ranking:()=>rankingView(main,api,who,uid,photos),
+      home:()=>plannerView(content,api,who,photos,attach,'home'),
+      agenda:()=>plannerView(content,api,who,photos,attach,'agenda'),
+      chat:()=>chatView(content,api),
+      finance:()=>financeView(content,api,who,attach),
+      ranking:()=>rankingView(content,api,who,uid,photos),
       games:()=>{
-        main.innerHTML=`<h2>Jogos</h2><div class="lc-games">${GAMES.map(game=>`<a class="lc-game" href="${esc(game.url)}" target="_blank" rel="noopener">
+        content.innerHTML=`<h2>Jogos</h2><div class="lc-games">${GAMES.map(game=>`<a class="lc-game" href="${esc(game.url)}" target="_blank" rel="noopener">
           <span class="lc-game-emblem" aria-hidden="true">✷</span><strong>${esc(game.title)}</strong><span>Jogar ↗</span></a>`).join('')}
           <button class="lc-game lc-can-game" type="button" aria-haspopup="dialog" data-latinhas>
           <span class="lc-can-icon" aria-hidden="true"></span><strong>Peguem suas latinhas!</strong><span>Jogar ↗</span></button></div><p role="status" data-games-status></p>`;
-        const button=main.querySelector('[data-latinhas]');
+        const button=content.querySelector('[data-latinhas]');
         button.onclick=async()=>{
           button.disabled=true;
           try{
             const {openLatinhas}=await import('./latinhas.js?v=20261209b');
             if(button.isConnected) attach(openLatinhas(api,who));
           }catch(error){
-            if(button.isConnected)showError(main.querySelector('[data-games-status]'),error);
+            if(button.isConnected)showError(content.querySelector('[data-games-status]'),error);
           }finally{button.disabled=false;}
         };
       },
@@ -65,12 +74,23 @@ export function mountLarica(root,{who,uid,onLogout}) {
       if(button.dataset.lcNav===section)button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     }
-    stopView=views[section]();
+    activeSection=section;
+    viewFailed=false;
+    try {
+      stopView=views[section]();
+    } catch(error) {
+      viewFailed=true;
+      console.error(error);
+      const label=navigation.find(([id])=>id===section)[1];
+      content.innerHTML=`<h2>${esc(label)}</h2><p role="alert">Não foi possível abrir esta tela.</p>
+        <button class="lc-primary" type="button">Tentar novamente</button>`;
+      content.querySelector('button').onclick=()=>activate(section);
+    }
     window.scrollTo(0,0);
   }
   root.querySelector('.lc-nav').onclick=event=>{
     const button=event.target.closest('[data-lc-nav]');
-    if(button&&!button.hasAttribute('aria-current'))activate(button.dataset.lcNav);
+    if(button)activate(button.dataset.lcNav);
   };
   main.addEventListener('click',event=>{
     const section=event.target.closest('[data-open-section]')?.dataset.openSection;
@@ -80,5 +100,5 @@ export function mountLarica(root,{who,uid,onLogout}) {
   });
   profile.onclick=()=>attach(openProfile(api,who,onLogout));
   activate('home');
-  return {close(){stopView?.();stopPhotos();for(const view of dialogs)view.close();root.replaceChildren();}};
+  return {close(){releaseView();stopPhotos();for(const view of dialogs)view.close();root.replaceChildren();}};
 }

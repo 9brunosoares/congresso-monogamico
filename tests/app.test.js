@@ -159,6 +159,18 @@ test('piloto conta navegação deliberada para Agenda e Ver detalhes',()=>{
  assert.deepEqual(actions,['balance','agenda']);
 });
 
+test('cliques da Larica não abrem folhas nem mudam a agenda do XVI',()=>{
+ const {context,events}=ui(),actions=[];
+ context.capture=action=>actions.push(action);
+ vm.runInContext("S.payments=[];sheetPayment=()=>capture('payment');sheetPix=()=>capture('pix');selectAgendaDay=()=>capture('day');clubScreen={}",context);
+ const click=selector=>events.click.forEach(fn=>fn({target:{closest:key=>key===selector?{dataset:{day:'12'}}:null}}));
+ for(const attr of ['[data-payment]','[data-pix]','[data-day]'])click(attr);
+ assert.deepEqual(actions,[]);
+ vm.runInContext('clubScreen=null',context);
+ for(const attr of ['[data-payment]','[data-pix]','[data-day]'])click(attr);
+ assert.deepEqual(actions,['payment','pix','day']);
+});
+
 test('mural discreto: só contagens positivas; opções aparecem ao abrir o seletor',()=>{
  const {context}=ui();
  vm.runInContext("S={...S,me:'bruno',caseReactions:{example:{bruno:'😂',ob:'😂',pig:'❤️'}},loaded:{'reactions-example':true}}",context);

@@ -914,7 +914,7 @@ function renderClub(){
  if(!uid)return;
  clubLoading=true;
  $('#root').innerHTML=laricaBoot('Abrindo…');
- import('./larica.js?v=20261210b').then(({mountLarica})=>{
+ import('./larica.js?v=20261210c').then(({mountLarica})=>{
   if(S.uid!==uid||S.me!==who)return;
   clubScreen=mountLarica($('#root'),{who,uid,onLogout:backend.logout});
  }).catch(error=>{
@@ -927,7 +927,7 @@ function renderClub(){
 async function showArchiveProfile(){
  const {uid,me:who}=S;
  if(!uid||archiveProfile?.dialog.open)return;
- const {openProfile,laricaData}=await import('./larica.js?v=20261210b');
+ const {openProfile,laricaData}=await import('./larica.js?v=20261210c');
  if(S.uid===uid&&!archiveProfile?.dialog.open)archiveProfile=openProfile(laricaData(who,uid),who,backend.logout);
 }
 function render(){
@@ -983,7 +983,7 @@ function selectAgendaDay(next){
  const strip=$('.days'),selected=$(`[data-day="${day}"]`);
  if(strip&&selected)strip.scrollTo({left:strip.scrollLeft+selected.getBoundingClientRect().left-strip.getBoundingClientRect().left-(strip.clientWidth-selected.offsetWidth)/2,behavior:'smooth'});
 }
-bindAgendaSwipe(document,()=>tab==='programa'&&S.ready&&!!S.me,direction=>selectAgendaDay(adjacentDay(DAYS.filter(d=>(agendaAdminMode&&isAdm())||d.d>=availableDay(S.me)).map(d=>d.d),day,direction)));
+bindAgendaSwipe(document,()=>!clubScreen&&tab==='programa'&&S.ready&&!!S.me,direction=>selectAgendaDay(adjacentDay(DAYS.filter(d=>(agendaAdminMode&&isAdm())||d.d>=availableDay(S.me)).map(d=>d.d),day,direction)));
 function showReactionPicker(id){const y=scrollY;reactionPicker=id;render();scrollTo(0,y);}
 let reactionHold,heldReaction=null,reactionTouch=null;
 document.addEventListener('pointerdown',e=>{
@@ -999,7 +999,8 @@ document.addEventListener('pointercancel',()=>{cancelReactionHold();heldReaction
 document.addEventListener('contextmenu',e=>{const button=e.target.closest('[data-reaction-picker]');if(button&&!button.disabled){e.preventDefault();cancelReactionHold();heldReaction=button.dataset.reactionPicker;showReactionPicker(heldReaction)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&reactionPicker){const id=reactionPicker;showReactionPicker(null);document.querySelector(`[data-reaction-picker="${CSS.escape(id)}"]`)?.focus();}});
 document.addEventListener('click',e=>{
- if(e.target.closest('.scrim'))return;
+ // A Larica trata seus próprios cliques, inclusive nos diálogos fora de #root.
+ if(clubScreen||e.target.closest('.lc-dialog,.scrim'))return;
  // Abrir pelo timer recria o botão. O clique de soltar pode atingir o card,
  // então consumi-lo também fora do botão evita fechar o seletor imediatamente.
  if(heldReaction&&!e.target.closest('[data-react]')){heldReaction=null;return;}
