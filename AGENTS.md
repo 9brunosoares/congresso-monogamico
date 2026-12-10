@@ -3,6 +3,7 @@
 ## Navegação da Larica (10/12/2026)
 - A Larica isola seus cliques dos controles do XVI. Abrir o registro de pagamento do clube deixa apenas o diálogo da Larica, de modo que a navegação volta a receber toques ao fechá-lo.
 - Cada aba tem seu próprio conteúdo e encerra a escuta da anterior. Uma falha na abertura mostra a opção de tentar novamente e as outras abas continuam disponíveis. Front-end `20261210c`.
+- Em `20261210d`, a barra de abas fica numa faixa própria abaixo da área de rolagem, sem depender de `position:fixed` sobre o documento. O Chat só rola essa área em atualizações e descarta callbacks após sair da aba.
 
 ## Início e calendário da Larica (10/12/2026)
 - Início destaca o próximo evento, ou o evento em curso com fim cadastrado, com acesso ao mesmo detalhe da Agenda. Mostra até dois eventos seguintes e atalhos para Chat e Jogos.

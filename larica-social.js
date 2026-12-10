@@ -1,7 +1,7 @@
 import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209b';
 import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209b';
 
-export function chatView(container,api) {
+export function chatView(container,api,scroller) {
   container.innerHTML=`<h2>Chat anônimo</h2><button type="button" data-older hidden>Ver mensagens anteriores</button>
     <ol class="lc-chat"></ol><form class="lc-compose"><input name="message" aria-label="Mensagem anônima" autocomplete="off" required maxlength="280" placeholder="Manda a boa…">
     <button class="lc-primary" type="submit">Enviar</button><p role="status"></p></form>`;
@@ -32,16 +32,16 @@ export function chatView(container,api) {
     if(!message)throw Error('Escreva uma mensagem.');
     await api.say(message);
     if(form.elements.message.value.trim()===message)form.reset();
-    if(!closed)form.elements.message.focus();
+    if(!closed)form.elements.message.focus({preventScroll:true});
   });
   const stopOwned=api.ownedMessages(value=>{owned=value;draw();},report);
   const stopChat=api.chat((value,last,hasMore)=>{
     if(closed||!container.isConnected)return;
-    const atBottom=document.documentElement.scrollHeight-window.scrollY-window.innerHeight<140;
+    const atBottom=scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<140;
     if(archive.size)for(const row of head)archive.set(row.id,row);
     else {cursor=last;more=hasMore;}
     head=value;draw();
-    if(atBottom)window.scrollTo(0,document.documentElement.scrollHeight);
+    if(atBottom)scroller.scrollTop=scroller.scrollHeight;
   },report);
   return ()=>{closed=true;stopOwned();stopChat();};
 }

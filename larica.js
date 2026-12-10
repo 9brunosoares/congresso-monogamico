@@ -1,7 +1,7 @@
 import {laricaData} from './larica-data.js?v=20261209b';
 import {plannerView} from './larica-agenda.js?v=20261210b';
 import {financeView} from './larica-finance.js?v=20261209b';
-import {chatView,rankingView} from './larica-social.js?v=20261210c';
+import {chatView,rankingView} from './larica-social.js?v=20261210d';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
 
 export {openProfile};
@@ -17,16 +17,19 @@ export function mountLarica(root,{who,uid,onLogout}) {
   const api=laricaData(who,uid), dialogs=new Set(), photos={};
   let stopView,activeSection,viewFailed=false;
   root.innerHTML=`<div class="lc-page">
-    <header class="lc-top"><div class="lc-brand">
-      <img class="lc-mark" src="assets/larica/club-mark-192.png" width="46" height="46" alt="">
-      <h1>Larica <span>Social Club</span></h1>
+    <div class="lc-scroll">
+      <header class="lc-top"><div class="lc-brand">
+        <img class="lc-mark" src="assets/larica/club-mark-192.png" width="46" height="46" alt="">
+        <h1>Larica <span>Social Club</span></h1>
+      </div>
+        <button type="button" class="lc-profile" aria-label="Meu perfil" data-profile>${picture(who)} <span>${esc(name(who))}</span></button>
+      </header><p class="lc-error" role="status" data-shell-status></p>
+      <main class="lc-main"></main>
     </div>
-      <button type="button" class="lc-profile" aria-label="Meu perfil" data-profile>${picture(who)} <span>${esc(name(who))}</span></button>
-    </header><p class="lc-error" role="status" data-shell-status></p>
-    <main class="lc-main"></main>
     <nav class="lc-nav" aria-label="Seções da Larica">${navigation.map(([id,label])=>`<button type="button" data-lc-nav="${id}">${label}</button>`).join('')}</nav>
     </div>`;
   const main=root.querySelector('.lc-main'),profile=root.querySelector('[data-profile]');
+  const scroller=root.querySelector('.lc-scroll');
   function attach(view) {
     dialogs.add(view);
     view.dialog.addEventListener('close',()=>dialogs.delete(view),{once:true});
@@ -47,10 +50,11 @@ export function mountLarica(root,{who,uid,onLogout}) {
     releaseView();
     const content=document.createElement('div');
     main.replaceChildren(content);
+    scroller.scrollTop=0;
     const views={
       home:()=>plannerView(content,api,who,photos,attach,'home'),
       agenda:()=>plannerView(content,api,who,photos,attach,'agenda'),
-      chat:()=>chatView(content,api),
+      chat:()=>chatView(content,api,scroller),
       finance:()=>financeView(content,api,who,attach),
       ranking:()=>rankingView(content,api,who,uid,photos),
       games:()=>{
@@ -86,7 +90,6 @@ export function mountLarica(root,{who,uid,onLogout}) {
         <button class="lc-primary" type="button">Tentar novamente</button>`;
       content.querySelector('button').onclick=()=>activate(section);
     }
-    window.scrollTo(0,0);
   }
   root.querySelector('.lc-nav').onclick=event=>{
     const button=event.target.closest('[data-lc-nav]');
