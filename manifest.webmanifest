@@ -1,25 +1,25 @@
 {
-  "name": "XVI Congresso Monogâmico",
-  "short_name": "Congresso",
+  "name": "Larica Social Club",
+  "short_name": "larica sc",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ecebf2",
-  "theme_color": "#c4122f",
+  "background_color": "#f9f1de",
+  "theme_color": "#20152a",
   "lang": "pt-BR",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "assets/larica/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "assets/larica/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "assets/larica/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

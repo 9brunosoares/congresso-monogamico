@@ -1,0 +1,89 @@
+// Validação com documentos simulados no serviço oficial de regras.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {context} = require('./firebase-context.cjs');
+
+(async()=>{
+  const {CLUB_IDS,clubScores} = await import('../larica-model.js');
+  const root='/databases/(default)/documents', club=root+'/larica/club';
+  const now='2026-12-09T23:00:00.000Z', prior='2026-12-08T23:00:00.000Z';
+  const mock=(fn,p,value)=>({function:fn,args:[{exactValue:p}],result:{value}});
+  const event='/events/festa', image='data:image/jpeg;base64,abcd';
+  const eventData={title:'Festa',start:Date.parse(now),place:'Pista',note:'',by:'caio',cancelled:false,updatedAt:now};
+  const cases=[],labels=[];
+  function check(label, {who='caio',uid=who+'-uid',linked=true,relative,absolute,method='create',data={},before={},mocks=[],allow=true}) {
+    labels.push(label);
+    cases.push({expectation:allow?'ALLOW':'DENY',request:{
+      time:now,path:absolute||club+relative,method,
+      auth:who?{uid,token:{email:who+'@congresso.app'}}:null,resource:{data},
+    },resource:{data:before},functionMocks:[
+      ...(who?[mock('get',root+'/people/'+who,{data:{uid:linked?uid:'outro'}})]:[]),...mocks,
+    ]});
+  }
+  const parent=mock('get',club+event,{data:{cancelled:false}});
+  for(const who of CLUB_IDS) check(who+' cria evento',{who,relative:event,data:{...eventData,by:who}});
+  for(const who of ['felipe','ibrahim','sadano',null])check('fora do clube '+who,{who,relative:event,method:'get',allow:false});
+  check('conta sem vínculo',{linked:false,relative:event,data:eventData,allow:false});
+  check('novo perfil lê somente seu cadastro',{relative:'',absolute:root+'/people/caio',method:'get'});
+  check('novo perfil não lê chat do XVI',{absolute:root+'/chat/m',method:'get',allow:false});
+  check('novo perfil não lê contas do XVI',{absolute:root+'/expenses/item',method:'get',allow:false});
+  check('evento com autor falso',{relative:event,data:{...eventData,by:'thiaga'},allow:false});
+  check('confirma presença',{relative:event+'/rsvps/caio',data:{going:true,updatedAt:now},mocks:[parent]});
+  check('edita presença de terceiro',{relative:event+'/rsvps/thiaga',data:{going:true,updatedAt:now},mocks:[parent],allow:false});
+  check('igor publica mapa',{who:'igor',relative:event+'/maps/floor',data:{image,updatedAt:now},mocks:[parent]});
+  check('outro perfil não publica mapa',{relative:event+'/maps/floor',data:{image,updatedAt:now},mocks:[parent],allow:false});
+  check('foto do próprio perfil',{who:'sadano',relative:'/photos/sadano',data:{image,updatedAt:now}});
+  check('foto de terceiro',{relative:'/photos/sadano',data:{image,updatedAt:now},allow:false});
+  check('foto SVG bloqueada',{relative:'/photos/caio',data:{image:'data:image/svg+xml;base64,abcd',updatedAt:now},allow:false});
+  check('marca posição',{relative:event+'/locations/caio',data:{status:'map',x:.42,y:.13,updatedAt:now},mocks:[parent,mock('exists',club+event+'/maps/floor',true)]});
+  check('marca saída',{relative:event+'/locations/caio',data:{status:'gone',x:0,y:0,updatedAt:now},mocks:[parent]});
+  check('posição de terceiro',{relative:event+'/locations/thiaga',data:{status:'gone',x:0,y:0,updatedAt:now},mocks:[parent],allow:false});
+  check('posição fora do mapa',{relative:event+'/locations/caio',data:{status:'map',x:1.5,y:0,updatedAt:now},mocks:[parent],allow:false});
+  const expense={title:'Pizza',payer:'thiaga',by:'caio',split:['caio','thiaga'],amountCents:5000,cancelled:false,updatedAt:now};
+  check('lançamento do clube',{relative:'/expenses/e',data:expense});
+  check('sem pessoas do XVI no novo rateio',{relative:'/expenses/e',data:{...expense,split:['felipe']},allow:false});
+  check('pagamento próprio',{relative:'/payments/p',data:{from:'caio',to:'thiaga',cancelled:false,amountCents:5000,updatedAt:now}});
+  check('pagamento de terceiro',{relative:'/payments/p',data:{from:'thiaga',to:'caio',cancelled:false,amountCents:5000,updatedAt:now},allow:false});
+  const post={text:'oi',createdAt:now,struck:false}, receipt=club+'/chatReceipts/caio-uid/owned/m';
+  check('chat pareado',{relative:'/messages/m',data:post,mocks:[mock('getAfter',receipt,{data:{owned:true}})]});
+  check('chat sem comprovante',{relative:'/messages/m',data:post,mocks:[mock('getAfter',receipt,null)],allow:false});
+  check('comprovante privado',{relative:'/chatReceipts/caio-uid/owned/m',who:'thiaga',method:'get',allow:false});
+  const oldOrder=[...CLUB_IDS].reverse(),rank='/ranking/main',ballot='/ballots/caio';
+  const previous={order:oldOrder,scores:clubScores(oldOrder),revision:1,updatedAt:prior};
+  for(const updating of [false,true]) {
+    const current={order:CLUB_IDS,scores:clubScores(CLUB_IDS),revision:updating?2:1,updatedAt:now};
+    const old=updating?{voters:1,sums:previous.scores}:{voters:0,sums:{}};
+    const next={voters:1,sums:current.scores};
+    const mocks=[
+      mock('exists',club+rank,updating),mock('get',club+rank,{data:old}),mock('getAfter',club+rank,{data:next}),
+      mock('exists',club+ballot,updating),mock('get',club+ballot,{data:previous}),mock('getAfter',club+ballot,{data:current}),
+    ];
+    const method=updating?'update':'create';
+    check('cédula '+method,{relative:ballot,method,data:current,before:previous,mocks});
+    check('total '+method,{relative:rank,method,data:next,before:old,mocks});
+    check('total adulterado '+method,{relative:rank,method,data:{...next,sums:{...next.sums,caio:50}},before:old,mocks,allow:false});
+    check('contagem duplicada '+method,{relative:rank,method,data:{...next,voters:2},before:old,mocks,allow:false});
+    check('cédula sem alterar total '+method,{relative:ballot,method,data:current,before:previous,
+      mocks:mocks.map(m=>m.function==='getAfter'&&m.args[0].exactValue===club+rank?mock('getAfter',club+rank,{data:old}):m),allow:false});
+  }
+  check('ranking antes de votar',{relative:rank,method:'get',mocks:[mock('exists',club+ballot,false)],allow:false});
+  check('ranking após votar',{relative:rank,method:'get',mocks:[mock('exists',club+ballot,true)]});
+
+  const c=await context();
+  try {
+    const {Client}=require(path.join(c.root,'lib/apiv2.js'));
+    const {rulesOrigin}=require(path.join(c.root,'lib/api.js'));
+    const client=new Client({urlPrefix:rulesOrigin(),apiVersion:'v1',auth:true});
+    const source={files:[{name:'firestore.rules',content:fs.readFileSync('firestore.rules','utf8')}]};
+    for(let offset=0;offset<cases.length;offset+=20){
+      const {body}=await client.post('/projects/congresso-monogamico:test',
+        {source,testSuite:{testCases:cases.slice(offset,offset+20)}},{skipLog:{body:true}});
+      assert.deepEqual((body.issues||[]).filter(issue=>issue.severity==='ERROR'),[]);
+      assert.equal(body.testResults.length,Math.min(20,cases.length-offset));
+      body.testResults.forEach((test,index)=>assert.equal(test.state,'SUCCESS',
+        labels[offset+index]+' '+JSON.stringify(test.debugMessages)));
+    }
+    console.log(cases.length+' cenários da Larica aprovados.');
+  } finally {await c.close();}
+})().catch(error=>{console.error(error.message);process.exitCode=1;});

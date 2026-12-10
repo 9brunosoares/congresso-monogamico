@@ -1,5 +1,10 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Larica Social Club (09/12/2026)
+- O mesmo PWA usa `data-larica="on"` para abrir a Larica aos 12 membros de `CLUB_IDS`. Ibrahim, Sadano e Felipe vão direto à despedida do XVII. O cadastro histórico de 13 pessoas em `roster.js` permanece separado para as experiências do XVI.
+- `larica/club` guarda agenda, confirmações, mapas de Igor, posições manuais, chat, racha e ranking. Acesso exige UID vinculado em `people`. Só quem já votou pode ler o agregado do ranking. Ao atualizar seu voto, a contribuição anterior é substituída atomicamente. Gastos e chat da Larica têm dados próprios. A aba Racha das contas antigas conserva o link ao acerto do XVI para os perfis históricos.
+- Os logins de Thiaga e Caio exigem provisionamento prévio em Auth e vínculo de UID em `people`; não habilitar criação pública para esses dois nomes. Fotos e troca de PIN ficam em Meu perfil. Em Jogos, o catálogo em `larica.js` aponta para a publicação existente do Super Thiaga’s World.
+
 ## Congresso XVI Wrapped (23/11/2026)
 - “Meu XVI Wrapped” apenas na tela preta de despedida do XVII, após a avaliação. Oito stories em tela cheia, com trilha instrumental original por síntese local, efeitos de revelação e início por gesto (com ou sem som). O avanço é automático, exceto em palpites, no card final ou com redução de movimento. Há controles de pausa e navegação manual. Todos os 13 têm lembrança e tempo de tela distintos. Diogo usa a foto de credencial na etapa de lembrança. O PNG final de 1080×1440 sai do mesmo canvas exibido.
 - Posição e pontos usam o ranking do app no momento da abertura. Queridômetro soma exclusivamente as contagens recebidas das rodadas reveladas (20–22 tinham documento na conferência de 23/11), com empates. Fofoca coletiva usa somente a contagem horária durante 18–22/11 em São Paulo: 35 mensagens; pico único em 22/11 das 9h às 10h com 4. Nenhum texto ou autor foi usado.

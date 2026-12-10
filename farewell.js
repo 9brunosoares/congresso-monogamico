@@ -24,7 +24,7 @@ export function xviiRankingButton(extraClass = '') {
   return `<button type="button" class="xvii-ranking-launch ${extraClass}" data-open-xvii-ranking aria-haspopup="dialog">Ranking dos malucos <span aria-hidden="true">✦ ↗</span></button>`;
 }
 
-export function farewellScreen(animate) {
+export function farewellScreen(animate,profile=false) {
   return `<main class="finale-stage${animate?' finale-opening':''}" aria-labelledby="finale-title">
     <div class="finale-center">
       <div class="finale-crest"><img src="assets/finale/xvii.webp" width="1254" height="1254" alt="XVII Congresso Monogâmico de São Paulo · COMORG"><time class="finale-date" datetime="2027-11-11">11/11/2027</time></div>
@@ -33,6 +33,7 @@ export function farewellScreen(animate) {
     ${xviiRankingButton()}
     <button type="button" class="wrap-launch" data-open-wrapped aria-haspopup="dialog">Meu XVI Wrapped ↗</button>
     <button class="btn seal finale-finance" type="button" data-go="contas"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M6 15h4"/></svg>Racha Conta <span aria-hidden="true">↗</span></button>
+    ${profile?'<button class="lc-archive-profile" type="button" data-larica-profile>Meu perfil</button>':''}
   </main>`;
 }
 

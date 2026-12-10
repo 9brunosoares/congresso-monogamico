@@ -11,6 +11,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, collection, doc, getDoc, getDocFromCache, getDocs, getDocsFromServer, startAfter, setDoc, onSnapshot, query, orderBy, limit, where, addDoc, updateDoc, deleteDoc, runTransaction, serverTimestamp, writeBatch, increment, getDocFromServer } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js";
 import { firebaseConfig } from './firebase-config.js';
 import { ALL, P, EMOJIS } from './roster.js?v=20261120j';
+import {CLUB_IDS, PROFILES, NEW_PEOPLE} from './larica-model.js?v=20261209a';
 import { dayKey, tripStarted, tripPhotoDay, applyBallot, validatePin, decodeTally, VOTE_DAYS, votingKey, votingOpen, resultDay, alreadyVotedMessage, notice } from './shared.js?v=20261122e';
 
 const app=initializeApp(firebaseConfig), auth=getAuth(app);
@@ -78,6 +79,7 @@ function rows(snapshot){return snapshot.docs.map(d=>({...d.data(),id:d.id})).sor
 function publishChat(){state.chat=mergeRows(chatOlder,chatHead).map(m=>({...m,at:formatStamp(m.createdAt),mine:mine.has(m.id)}));}
 function syncData(){
  if(!sessionReady||paused||quotaBlocked)return;
+ if(currentView==='larica'){pool.sync([]);state.ready=true;return;}
  if(currentView==='despedida'&&state.ready){pool.sync([]);return;}
  const version=generation,lazy=lazyCollections(currentView,state.admin),specs=[];
  required=new Set();
@@ -216,11 +218,13 @@ export async function start(onUpdate){
   const version=++generation;stopData();state=emptyState();quotaBlocked=false;emit();
   if(!user){state.ready=true;emit();return;}
   const id=user.email?.split('@')[0];
-  if(!P[id] || user.email!==`${id}@congresso.app`){await signOut(auth);return;}
+  if(!PROFILES[id] || user.email!==`${id}@congresso.app`){await signOut(auth);return;}
   try{
    await claimProfile(user,id);if(version!==generation)return;
-   const access=await getDoc(doc(db,'admins',user.uid));if(version!==generation)return;
-   state.me=id;state.uid=user.uid;state.admin=access.exists();sessionReady=true;syncData();emit();
+   const access=P[id]?await getDoc(doc(db,'admins',user.uid)):null;if(version!==generation)return;
+   state.me=id;state.uid=user.uid;state.admin=access?.exists()||false;
+   if(document.documentElement?.dataset?.larica==='on')currentView=CLUB_IDS.includes(id)?'larica':'inicio';
+   sessionReady=true;syncData();emit();
   }catch(e){if(version!==generation)return;failed(e);}
  });
  // Só compara datas localmente. A pool não recria consultas que continuam iguais.
@@ -234,7 +238,8 @@ export async function start(onUpdate){
  window.addEventListener('offline',()=>{state.error='Sem conexão. Você pode consultar o que já foi carregado.';emit();});
 }
 export async function login(id,pin,create=false){
- if(!P[id])throw Error('Escolha sua foto primeiro.');validatePin(pin);
+ if(!PROFILES[id])throw Error('Escolha sua conta primeiro.');validatePin(pin);
+ if(create&&NEW_PEOPLE.some(person=>person.id===id))throw Error('Use o PIN inicial que você recebeu no privado.');
  const method=create?createUserWithEmailAndPassword:signInWithEmailAndPassword;
  await method(auth,`${id}@congresso.app`,pin);
 }

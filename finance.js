@@ -37,33 +37,33 @@ export function moneyToCents(value){
  return cents;
 }
 export function expenseCents(expense){return Number.isSafeInteger(expense.amountCents)?expense.amountCents:moneyToCents(expense.amount);}
-export function splitCents(cents,split,seed=''){
- if(!Number.isSafeInteger(cents)||cents<=0||!Array.isArray(split)||!split.length||new Set(split).size!==split.length||split.some(id=>!ALL.includes(id)))throw Error('Rateio inválido.');
- const people=ALL.filter(id=>split.includes(id)),base=Math.floor(cents/people.length),remainder=cents%people.length;
+export function splitCents(cents,split,seed='',members=ALL){
+ if(!Number.isSafeInteger(cents)||cents<=0||!Array.isArray(split)||!split.length||new Set(split).size!==split.length||split.some(id=>!members.includes(id)))throw Error('Rateio inválido.');
+ const people=members.filter(id=>split.includes(id)),base=Math.floor(cents/people.length),remainder=cents%people.length;
  let hash=0;for(const char of String(seed))hash=(Math.imul(hash,31)+char.charCodeAt(0))>>>0;
  const offset=hash%people.length,shares=Object.fromEntries(people.map(id=>[id,base]));
  // Distribuição determinística do restante de 1 centavo, sem perder dinheiro.
  for(let i=0;i<remainder;i++)shares[people[(offset+i)%people.length]]++;
  return shares;
 }
-export function ledgerBalances(expenses,payments=[]){
- const balances=Object.fromEntries(ALL.map(id=>[id,0]));
+export function ledgerBalances(expenses,payments=[],members=ALL){
+ const balances=Object.fromEntries(members.map(id=>[id,0]));
  for(const expense of activeExpenses(expenses)){
-  if(!ALL.includes(expense.payer))throw Error('Pagador inválido.');
-  const cents=expenseCents(expense),shares=splitCents(cents,expense.split,expense.id||'');
+  if(!members.includes(expense.payer))throw Error('Pagador inválido.');
+  const cents=expenseCents(expense),shares=splitCents(cents,expense.split,expense.id||'',members);
   balances[expense.payer]+=cents;for(const [id,share] of Object.entries(shares))balances[id]-=share;
  }
  for(const payment of payments.filter(p=>p.status!=='cancelled')){
-  if(!ALL.includes(payment.from)||!ALL.includes(payment.to)||payment.from===payment.to||!Number.isSafeInteger(payment.amountCents)||payment.amountCents<=0)throw Error('Pagamento inválido.');
+  if(!members.includes(payment.from)||!members.includes(payment.to)||payment.from===payment.to||!Number.isSafeInteger(payment.amountCents)||payment.amountCents<=0)throw Error('Pagamento inválido.');
   // Quem enviou dinheiro reduz sua dívida; quem recebeu reduz seu crédito.
   balances[payment.from]+=payment.amountCents;balances[payment.to]-=payment.amountCents;
  }
  return balances;
 }
-export function simplifiedTransfers(balances){
- if(ALL.some(id=>!Number.isSafeInteger(balances[id]))||ALL.reduce((sum,id)=>sum+balances[id],0)!==0)throw Error('Os saldos precisam fechar em zero centavos.');
- const creditors=ALL.filter(id=>balances[id]>0).map(id=>({id,cents:balances[id]})).sort((a,b)=>b.cents-a.cents);
- const debtors=ALL.filter(id=>balances[id]<0).map(id=>({id,cents:-balances[id]})).sort((a,b)=>b.cents-a.cents);
+export function simplifiedTransfers(balances,members=ALL){
+ if(members.some(id=>!Number.isSafeInteger(balances[id]))||members.reduce((sum,id)=>sum+balances[id],0)!==0)throw Error('Os saldos precisam fechar em zero centavos.');
+ const creditors=members.filter(id=>balances[id]>0).map(id=>({id,cents:balances[id]})).sort((a,b)=>b.cents-a.cents);
+ const debtors=members.filter(id=>balances[id]<0).map(id=>({id,cents:-balances[id]})).sort((a,b)=>b.cents-a.cents);
  const transfers=[];let i=0,j=0;
  while(i<debtors.length&&j<creditors.length){
   const cents=Math.min(debtors[i].cents,creditors[j].cents);

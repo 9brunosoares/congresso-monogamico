@@ -60,6 +60,8 @@ rules_version = '2';
 // xviiRanking/main: {voters:int1..13,sums:map com os 13 totais inteiros} após o primeiro voto.
 // xviiRankingBallots/{apelido}: {order:permutação dos 13 IDs,createdAt:timestamp}, só o titular lê.
 // Voto único e imutável, pareado à soma das posições. Só quem votou lê o agregado.
+// larica/club: agenda, mapas e posições, fotos, chat, racha e ranking da Larica.
+// Cada ranking revisável preserva uma única contribuição no agregado.
 service cloud.firestore {
  match /databases/{database}/documents {
   function ids() { return ['bruno', 'ob', 'luan', 'igor', 'pig', 'pelado', 'gherardi', 'nanu', 'sadano', 'ibrahim', 'cadu', 'diogo', 'felipe']; }
@@ -67,9 +69,12 @@ service cloud.firestore {
   function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
   function personId() { return request.auth.token.email.split('@')[0]; }
   function isKnownAccount() { return isAuthenticated() && personId() in ids() && request.auth.token.email == personId() + '@congresso.app'; }
+  function clubIds() { return ['bruno','ob','luan','igor','pig','pelado','gherardi','nanu','cadu','diogo','thiaga','caio']; }
+  function isClubAccount() { return isAuthenticated() && personId() in clubIds() && request.auth.token.email == personId() + '@congresso.app'; }
   function profilePath() { return /databases/$(database)/documents/people/$(personId()); }
   // UID só é vinculado pelo cadastro oficial; a posse desse UID define a participação.
-  function isMember() { return isAuthenticated() && get(profilePath()).data.uid == request.auth.uid; }
+  function isMember() { return isKnownAccount() && get(profilePath()).data.uid == request.auth.uid; }
+  function isClubMember() { return isClubAccount() && get(profilePath()).data.uid == request.auth.uid; }
   function isAdmin() { return isMember() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
   function uidUnchanged() { return request.resource.data.uid == request.auth.uid; }
   function uidNotModified(before,after) { return !after.keys().hasAny(['uid']) || before.uid == after.uid; }
@@ -83,7 +88,7 @@ service cloud.firestore {
     && d.photo == 'img/' + id + '.jpg' && d.uid is string && d.uid.size() <= 128 && d.admin is bool;
   }
   match /people/{id} {
-   allow get: if isMember() || (isKnownAccount() && personId() == id);
+   allow get: if isMember() || ((isKnownAccount() || isClubAccount()) && personId() == id);
    allow list: if isMember();
    allow create, delete: if false;
    allow update: if isKnownAccount() && personId() == id && resource.data.uid == null
@@ -1003,6 +1008,158 @@ service cloud.firestore {
    allow create: if id == 'main' && xviiRankingSubmission(xviiEmptyRanking());
    allow update: if id == 'main' && xviiRankingSubmission(resource.data);
    allow list, delete: if false;
+  }
+
+  match /larica/club {
+   function stamp(d) { return d.updatedAt is timestamp && d.updatedAt == request.time; }
+   function image(d) {
+    return only(d,['image','updatedAt']) && stamp(d) && text(d.image,180000)
+     && d.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}');
+   }
+   match /photos/{id} {
+    allow get: if isClubMember() || (isMember() && id == personId());
+    allow list: if isClubMember();
+    allow create, update: if (isClubMember() || isMember()) && id == personId() && image(request.resource.data);
+   }
+   function eventPath(id) { return /databases/$(database)/documents/larica/club/events/$(id); }
+   function activeEvent(id) { return get(eventPath(id)).data.cancelled == false; }
+   function validEvent(d) {
+    return only(d,['title','start','place','note','by','cancelled','updatedAt'])
+     && text(d.title,120) && optionalText(d.place,160) && optionalText(d.note,600)
+     && d.start is int && d.start > 0 && d.start < 4133980800000
+     && d.by in clubIds() && d.cancelled is bool && stamp(d);
+   }
+   match /events/{id} {
+    allow read: if isClubMember();
+    allow create: if isClubMember() && validEvent(request.resource.data)
+     && request.resource.data.by == personId() && request.resource.data.cancelled == false;
+    allow update: if isClubMember() && resource.data.by == personId()
+     && request.resource.data.by == resource.data.by && resource.data.cancelled == false
+     && validEvent(request.resource.data);
+    match /rsvps/{person} {
+     allow read: if isClubMember() && activeEvent(id);
+     allow create, update: if isClubMember() && person == personId() && activeEvent(id)
+      && only(request.resource.data,['going','updatedAt']) && request.resource.data.going is bool && stamp(request.resource.data);
+    }
+    match /maps/{mapId} {
+     allow get: if mapId == 'floor' && isClubMember() && activeEvent(id);
+     allow create, update: if mapId == 'floor' && isClubMember() && personId() == 'igor'
+      && activeEvent(id) && image(request.resource.data);
+    }
+    match /locations/{person} {
+     allow read: if isClubMember() && activeEvent(id);
+     allow create, update: if isClubMember() && person == personId() && activeEvent(id)
+      && validLocation(request.resource.data,id);
+    }
+   }
+   function validLocation(d,event) {
+    return only(d,['status','x','y','updatedAt']) && stamp(d)
+     && d.x is number && d.y is number && d.x >= 0 && d.x <= 1 && d.y >= 0 && d.y <= 1
+     && (d.status == 'map' ? exists(/databases/$(database)/documents/larica/club/events/$(event)/maps/floor)
+         : d.status in ['smoking','gone'] && d.x == 0 && d.y == 0);
+   }
+   function messagePath(id) { return /databases/$(database)/documents/larica/club/messages/$(id); }
+   function receipt(uid,id) { return /databases/$(database)/documents/larica/club/chatReceipts/$(uid)/owned/$(id); }
+   match /messages/{id} {
+    allow read: if isClubMember();
+    allow create: if isClubMember() && only(request.resource.data,['text','createdAt','struck'])
+     && text(request.resource.data.text,280) && fresh(request.resource.data) && request.resource.data.struck == false
+     && getAfter(receipt(request.auth.uid,id)).data == {'owned':true};
+    allow update: if isClubMember() && exists(receipt(request.auth.uid,id)) && resource.data.struck == false
+     && request.resource.data.struck == true && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['struck']);
+   }
+   match /chatReceipts/{uid}/owned/{id} {
+    allow read: if isClubMember() && isOwner(uid);
+    allow create: if isClubMember() && isOwner(uid) && request.resource.data == {'owned':true}
+     && !exists(messagePath(id)) && getAfter(messagePath(id)).data.createdAt == request.time;
+   }
+   function amount(cents) { return cents is int && cents > 0 && cents <= 100000000; }
+   function validExpense(d) {
+    return only(d,['title','payer','amountCents','split','by','cancelled','updatedAt'])
+     && text(d.title,120) && d.payer in clubIds() && amount(d.amountCents) && d.by in clubIds()
+     && d.split is list && d.split.size() > 0 && d.split.size() <= clubIds().size()
+     && d.split.hasOnly(clubIds()) && d.split.toSet().size() == d.split.size()
+     && d.cancelled is bool && stamp(d);
+   }
+   match /expenses/{id} {
+    allow read: if isClubMember();
+    allow create: if isClubMember() && validExpense(request.resource.data)
+     && request.resource.data.by == personId() && request.resource.data.cancelled == false;
+    allow update: if isClubMember() && resource.data.by == personId() && resource.data.cancelled == false
+     && request.resource.data.by == resource.data.by && validExpense(request.resource.data);
+   }
+   match /payments/{id} {
+    allow read: if isClubMember();
+    allow create: if isClubMember() && only(request.resource.data,['from','to','amountCents','cancelled','updatedAt'])
+     && request.resource.data.from == personId() && request.resource.data.to in clubIds() && request.resource.data.to != personId()
+     && amount(request.resource.data.amountCents) && request.resource.data.cancelled == false && stamp(request.resource.data);
+    allow update: if isClubMember() && resource.data.from == personId() && resource.data.cancelled == false
+     && request.resource.data.cancelled == true && stamp(request.resource.data)
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled','updatedAt']);
+   }
+   match /pix/{id} {
+    allow read: if isClubMember();
+    allow create, update: if isClubMember() && id == personId() && isValidPix(request.resource.data);
+   }
+   function ballotPath() { return /databases/$(database)/documents/larica/club/ballots/$(personId()); }
+   function tallyPath() { return /databases/$(database)/documents/larica/club/ranking/main; }
+   function beforeBallot() { return exists(ballotPath()) ? get(ballotPath()).data : {'scores':{},'revision':0,'order':[]}; }
+   function beforeTally() { return exists(tallyPath()) ? get(tallyPath()).data : {'voters':0,'sums':{}}; }
+   function validBallot(d,before) {
+    let order=d.order;
+    let scores=d.scores;
+    return only(d,['order','scores','revision','updatedAt']) && stamp(d)
+     && order is list && order.size() == 12 && order.toSet().size() == 12 && order.hasOnly(clubIds())
+     && order != before.order && d.revision is int && d.revision == before.revision+1
+     && scores is map && only(scores,clubIds())
+     && scores[order[0]] is int && scores[order[0]] == 11
+     && scores[order[1]] is int && scores[order[1]] == 10
+     && scores[order[2]] is int && scores[order[2]] == 9
+     && scores[order[3]] is int && scores[order[3]] == 8
+     && scores[order[4]] is int && scores[order[4]] == 7
+     && scores[order[5]] is int && scores[order[5]] == 6
+     && scores[order[6]] is int && scores[order[6]] == 5
+     && scores[order[7]] is int && scores[order[7]] == 4
+     && scores[order[8]] is int && scores[order[8]] == 3
+     && scores[order[9]] is int && scores[order[9]] == 2
+     && scores[order[10]] is int && scores[order[10]] == 1
+     && scores[order[11]] is int && scores[order[11]] == 0;
+   }
+   function validTally(d,old,previous,next) {
+    let sums=d.sums;
+    let oldSums=old.sums;
+    let previousScores=previous.scores;
+    let nextScores=next.scores;
+    return only(d,['voters','sums']) && d.voters is int && d.voters <= 12
+     && d.voters == old.voters+(previous.revision == 0 ? 1 : 0)
+     && sums is map && only(sums,clubIds()) && stamp(next) && next.revision == previous.revision+1
+     && sums.bruno is int && sums.bruno == oldSums.get('bruno',0) + nextScores.bruno - previousScores.get('bruno',0)
+     && sums.ob is int && sums.ob == oldSums.get('ob',0) + nextScores.ob - previousScores.get('ob',0)
+     && sums.luan is int && sums.luan == oldSums.get('luan',0) + nextScores.luan - previousScores.get('luan',0)
+     && sums.igor is int && sums.igor == oldSums.get('igor',0) + nextScores.igor - previousScores.get('igor',0)
+     && sums.pig is int && sums.pig == oldSums.get('pig',0) + nextScores.pig - previousScores.get('pig',0)
+     && sums.pelado is int && sums.pelado == oldSums.get('pelado',0) + nextScores.pelado - previousScores.get('pelado',0)
+     && sums.gherardi is int && sums.gherardi == oldSums.get('gherardi',0) + nextScores.gherardi - previousScores.get('gherardi',0)
+     && sums.nanu is int && sums.nanu == oldSums.get('nanu',0) + nextScores.nanu - previousScores.get('nanu',0)
+     && sums.cadu is int && sums.cadu == oldSums.get('cadu',0) + nextScores.cadu - previousScores.get('cadu',0)
+     && sums.diogo is int && sums.diogo == oldSums.get('diogo',0) + nextScores.diogo - previousScores.get('diogo',0)
+     && sums.thiaga is int && sums.thiaga == oldSums.get('thiaga',0) + nextScores.thiaga - previousScores.get('thiaga',0)
+     && sums.caio is int && sums.caio == oldSums.get('caio',0) + nextScores.caio - previousScores.get('caio',0);
+   }
+   function submitsBallot(d,before,oldTotal,nextTotal) {
+    return validBallot(d,before) && nextTotal.sums != oldTotal.sums
+     && nextTotal.voters == oldTotal.voters+(before.revision == 0 ? 1 : 0);
+   }
+   match /ballots/{id} {
+    allow get: if isClubMember() && id == personId();
+    allow create, update: if isClubMember() && id == personId()
+     && submitsBallot(request.resource.data,beforeBallot(),beforeTally(),getAfter(tallyPath()).data);
+   }
+   match /ranking/{id} {
+    allow get: if id == 'main' && isClubMember() && exists(ballotPath());
+    allow create, update: if id == 'main' && isClubMember()
+     && validTally(request.resource.data,beforeTally(),beforeBallot(),getAfter(ballotPath()).data);
+   }
   }
 
   match /{document=**} { allow read, write: if false; }
