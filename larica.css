@@ -243,6 +243,20 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-games {display:grid;gap:12px}
 .lc-page .lc-can-game {background:#155d60}
 .lc-can-icon {display:block;width:32px;height:49px;margin:4px 0 4px 12px;background:linear-gradient(#ddecdf 0 11%,#e65f43 11% 43%,#fff0a8 43% 63%,#e65f43 63% 92%,#c8d9cc 92%);border-radius:6px;transform:rotate(-15deg);box-shadow:4px 4px #0d4245}
+.lc-page .lc-decola-game {
+  grid-template-columns:64px minmax(0,1fr);gap:4px 15px;align-items:center;text-decoration:none;
+  background:repeating-radial-gradient(ellipse at 100% 110%,#a973d726 0 1px,transparent 2px 15px),#2d1b49
+}
+.lc-decola-game small {font-size:14px}
+.lc-decola-icon {
+  grid-row:span 3;display:grid;place-items:center;width:64px;height:64px;border:1px solid #a473c8;
+  border-radius:13px;background:#20152a;box-shadow:0 3px 0 #160d21
+}
+.lc-decola-icon>span {
+  position:relative;width:17px;height:31px;border-radius:50% 50% 30% 30%;transform:translate(2px,-3px) rotate(38deg);
+  background:radial-gradient(circle at 50% 35%,#3c2458 0 3px,transparent 3.5px),var(--lc-yellow)
+}
+.lc-decola-icon>span::after {content:"";position:absolute;inset:33px 5px auto;height:9px;background:var(--lc-pink);border-radius:30% 30% 50% 50%}
 .lc-scroll:has(.lc-playroom) {display:flex;flex-direction:column}
 .lc-scroll:has(.lc-playroom)>.lc-top {width:100%;flex:none}
 .lc-main:has(.lc-playroom) {width:100%;max-width:860px;flex:1;display:flex;flex-direction:column;padding-block:4px 0}

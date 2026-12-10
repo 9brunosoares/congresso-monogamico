@@ -1,5 +1,8 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Decola na Larica (10/12/2026)
+- Front-end `20261210o`: **Decola** tem um card nativo na aba Jogos e abre o original em outra aba. O site rejeita incorporação por `frame-ancestors 'none'` e `X-Frame-Options: DENY`, conferido em Chromium e WebKit.
+
 ## Pergunta do Dia da Larica (10/12/2026)
 - Bru aprovou as dez perguntas e autorizou explicitamente o deploy de regras. Estreia adiantada a pedido de Bru. Campanha de 10 a 19/12/2026, virada à meia-noite em São Paulo. A primeira abertura do dia oferece três alternativas. Uma resposta por conta, acertos consecutivos somam strikes, errar ou perder um dia reinicia a sequência.
 - `dailyQuestions/{dia}` só é lida por membros no dia da pergunta. `dailyProgress/{apelido}` é privado da conta e mantém somente a tentativa mais recente, com `day,choice,streak`. Placar e ranking independentes. Tempo do pop-up e lembrete local da primeira abertura ficam no cliente.

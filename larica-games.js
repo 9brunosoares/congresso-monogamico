@@ -60,6 +60,10 @@ export function gamesView(container,api,who,scroller) {
     <button class="lc-game lc-can-game" type="button" data-game="latinhas">
       <span class="lc-can-icon" aria-hidden="true"></span><strong>Peguem suas latinhas!</strong><span>Jogar <span aria-hidden="true">→</span></span>
     </button>
+    <a class="lc-game lc-decola-game" href="https://decola.io/" target="_blank" rel="noopener noreferrer" aria-label="Decola, jogar em outra aba">
+      <span class="lc-decola-icon" aria-hidden="true"><span></span></span>
+      <strong>Decola</strong><small>Jogo diário de palavras</small><span>Jogar <span aria-hidden="true">↗</span></span>
+    </a>
     </div><p role="status"></p>`;
   let stopGame,closed=false,opening=false;
   async function open(game) {
