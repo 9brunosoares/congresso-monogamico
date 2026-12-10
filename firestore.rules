@@ -1023,10 +1023,23 @@ service cloud.firestore {
    }
    function eventPath(id) { return /databases/$(database)/documents/larica/club/events/$(id); }
    function activeEvent(id) { return get(eventPath(id)).data.cancelled == false; }
+   function eventHasMap(d) {
+    return d.get('withMap',false) == true && d.get('end',0) is int && d.end > d.start;
+   }
+   function mapAvailable(d) {
+    return d.cancelled == false && eventHasMap(d) && request.time.toMillis() < d.end;
+   }
+   function liveEvent(d) { return mapAvailable(d) && request.time.toMillis() >= d.start; }
+   function canReadMap(d) {
+    return liveEvent(d) || (personId() == 'igor' && mapAvailable(d));
+   }
    function validEvent(d) {
-    return only(d,['title','start','place','note','by','cancelled','updatedAt'])
+    return d.keys().hasAll(['title','start','place','note','by','cancelled','updatedAt'])
+     && d.keys().hasOnly(['title','start','place','note','by','cancelled','updatedAt','withMap','end'])
      && text(d.title,120) && optionalText(d.place,160) && optionalText(d.note,600)
      && d.start is int && d.start > 0 && d.start < 4133980800000
+     && d.get('withMap',false) is bool
+     && (d.get('withMap',false) ? eventHasMap(d) && d.end < 4133980800000 : d.get('end',null) == null)
      && d.by in clubIds() && d.cancelled is bool && stamp(d);
    }
    match /events/{id} {
@@ -1042,13 +1055,13 @@ service cloud.firestore {
       && only(request.resource.data,['going','updatedAt']) && request.resource.data.going is bool && stamp(request.resource.data);
     }
     match /maps/{mapId} {
-     allow get: if mapId == 'floor' && isClubMember() && activeEvent(id);
+     allow get: if mapId == 'floor' && isClubMember() && canReadMap(get(eventPath(id)).data);
      allow create, update: if mapId == 'floor' && isClubMember() && personId() == 'igor'
-      && activeEvent(id) && image(request.resource.data);
+      && mapAvailable(get(eventPath(id)).data) && image(request.resource.data);
     }
     match /locations/{person} {
-     allow read: if isClubMember() && activeEvent(id);
-     allow create, update: if isClubMember() && person == personId() && activeEvent(id)
+     allow read: if isClubMember() && liveEvent(get(eventPath(id)).data);
+     allow create, update: if isClubMember() && person == personId() && liveEvent(get(eventPath(id)).data)
       && validLocation(request.resource.data,id);
     }
    }

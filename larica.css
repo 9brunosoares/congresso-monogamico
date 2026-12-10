@@ -41,6 +41,9 @@ html[data-larica="on"] .lc-page, .lc-dialog {color-scheme:light;color:var(--lc-i
 .lc-dialog summary,.lc-page summary {cursor:pointer;font-weight:700}
 .lc-form {display:grid;gap:11px;margin:12px 0}
 .lc-form>label {display:grid;gap:4px;font-weight:700}
+.lc-form>label[hidden] {display:none}
+.lc-form .lc-map-choice {display:flex;align-items:center;gap:8px}
+.lc-form .lc-map-choice input {width:auto;min-height:0;accent-color:var(--lc-purple)}
 .lc-form :is(input,select,textarea) {min-width:0;width:100%;box-sizing:border-box}
 .lc-form textarea {min-height:88px}
 .lc-form input[type=file] {padding:8px;max-width:100%}

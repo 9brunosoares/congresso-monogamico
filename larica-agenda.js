@@ -3,23 +3,42 @@ import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};
 const stamp = value => value?.toMillis?.() || 0;
+const dateInput = value => value?new Date(value-3*3600000).toISOString().slice(0,16):'';
+const parseDate = value => Date.parse(value+':00-03:00');
+
+function mapMode(event,who,now) {
+  if(event.withMap!==true||!(event.end>event.start)||now>=event.end)return '';
+  if(now>=event.start)return 'live';
+  return who==='igor'?'prepare':'';
+}
 
 export function agendaView(container,api,who,photos,attach) {
   container.innerHTML='<div class="lc-section"><h2>Agenda</h2><button class="lc-primary" type="button" data-add>Novo evento</button></div><p role="status"></p><div data-events>Carregando…</div>';
   const list=container.querySelector('[data-events]');
   let events=[];
   function edit(previous) {
-    const date=previous?new Date(previous.start-3*3600000).toISOString().slice(0,16):'';
     const view=attach(panel(previous?'Editar evento':'Novo evento',`<form class="lc-form">
       <label>Nome do evento<input name="title" required maxlength="120" value="${esc(previous?.title)}"></label>
-      <label>Data e hora em São Paulo<input name="date" required type="datetime-local" value="${date}"></label>
+      <label>Início em São Paulo<input name="date" required type="datetime-local" value="${dateInput(previous?.start)}"></label>
       <label>Local<input name="place" maxlength="160" value="${esc(previous?.place)}"></label>
       <label>Detalhes<textarea name="note" maxlength="600">${esc(previous?.note)}</textarea></label>
+      <label class="lc-map-choice"><input type="checkbox" name="withMap" ${previous?.withMap===true?'checked':''}> Evento com mapa</label>
+      <label data-end-field>Fim em São Paulo<input name="end" type="datetime-local" value="${dateInput(previous?.end)}"></label>
       <button class="lc-primary" type="submit">Salvar evento</button><p role="status"></p></form>`));
-    formAction(view.dialog.querySelector('form'),async fields=>{
-      const title=fields.get('title').trim(),start=Date.parse(fields.get('date')+':00-03:00');
+    const form=view.dialog.querySelector('form'),toggle=form.elements.withMap,endField=form.elements.end;
+    function updateEnd() {
+      form.querySelector('[data-end-field]').hidden=!toggle.checked;
+      endField.required=toggle.checked;
+      endField.disabled=!toggle.checked;
+    }
+    toggle.onchange=updateEnd;
+    updateEnd();
+    formAction(form,async fields=>{
+      const title=fields.get('title').trim(),start=parseDate(fields.get('date')),withMap=fields.has('withMap');
+      const end=withMap?parseDate(fields.get('end')):null;
       if(!title||!Number.isSafeInteger(start)||start<=0||start>=4133980800000)throw Error('Confira o nome e a data.');
-      await api.saveEvent({title,start,place:fields.get('place').trim(),note:fields.get('note').trim()},previous);
+      if(withMap&&(!Number.isSafeInteger(end)||end<=start||end>=4133980800000))throw Error('O fim precisa ser depois do início.');
+      await api.saveEvent({title,start,end,withMap,place:fields.get('place').trim(),note:fields.get('note').trim()},previous);
       view.close();
     });
   }
@@ -31,22 +50,16 @@ export function agendaView(container,api,who,photos,attach) {
   };
   function openEvent(event) {
     const view=attach(panel(event.title,`<p>${esc(eventTime.format(event.start))}${event.place?` · ${esc(event.place)}`:''}</p>
+      ${event.withMap===true&&event.end?`<p>Até ${esc(eventTime.format(event.end))}</p>`:''}
       ${event.note?`<p class="lc-note">${esc(event.note)}</p>`:''}
       <div class="lc-section"><h3>Presença</h3><button type="button" class="lc-primary" data-rsvp disabled>Confirmar presença</button></div>
       <p data-attendees>Carregando…</p>
-      <div class="lc-map">
-        <h3>Onde você está?</h3><p>Compartilhe sua posição quando quiser. Ela aparece no evento por até 4 horas.</p>
-        <div data-map></div><div class="lc-actions">
-          <button data-location="smoking" type="button">Estou no fumódromo</button>
-          <button data-location="gone" type="button">Já fui embora</button>
-        </div><ul data-locations class="lc-list"></ul>
-        ${who==='igor'?fileForm('Carregar ou trocar o mapa do local'):''}
-      </div>
+      <div data-location-feature></div>
       ${event.by===who?'<div class="lc-actions"><button type="button" data-edit>Editar evento</button><button type="button" data-cancel>Cancelar evento</button></div>':''}
       <p role="status" data-event-status></p>`));
     const dialog=view.dialog,status=dialog.querySelector('[data-event-status]');
     const error=e=>showError(status,e);
-    let going=false, floor=null, locations=[];
+    let going=false;
     const rsvp=dialog.querySelector('[data-rsvp]');
     view.cleanup(api.rsvps(event.id,rows=>{
       going=rows.some(row=>row.id===who&&row.going);
@@ -56,49 +69,92 @@ export function agendaView(container,api,who,photos,attach) {
       dialog.querySelector('[data-attendees]').textContent=people.length?`Confirmados (${people.length}) · ${people.join(', ')}`:'Ninguém confirmou ainda.';
     },error));
     rsvp.onclick=()=>void action(rsvp,status,()=>api.setRsvp(event.id,!going));
-    function showMap() {
-      const active=locations.filter(p=>Date.now()-stamp(p.updatedAt)<4*3600000
-        && (p.status!=='map'||(floor&&stamp(p.updatedAt)>=stamp(floor.updatedAt))));
-      dialog.querySelector('[data-locations]').innerHTML=active.map(p=>`<li>${picture(p.id,photos[p.id])}<b>${esc(name(p.id))}</b><span>${places[p.status]}</span></li>`).join('');
-      for(const button of dialog.querySelectorAll('[data-location]')) {
-        button.setAttribute('aria-pressed',String(active.some(p=>p.id===who&&p.status===button.dataset.location)));
-      }
-      const target=dialog.querySelector('[data-map]');
-      if(!validReportPhoto(floor?.image)){target.textContent='O mapa ainda não foi carregado.';return;}
-      target.innerHTML=`<p>Toque no mapa para indicar seu lugar.</p>
-        <button type="button" class="lc-floor" aria-label="Marcar minha posição no mapa">
-          <img src="${floor.image}" alt="Mapa do local">${active.filter(p=>p.status==='map').map(p=>`<span class="lc-pin" title="${esc(name(p.id))}" style="left:${100*p.x}%;top:${100*p.y}%">${esc(name(p.id))}</span>`).join('')}
-        </button>`;
-      const map=target.querySelector('button');
-      map.onclick=click=>{
-        const rect=map.querySelector('img').getBoundingClientRect();
-        const fraction=(coordinate,offset,size)=>Math.min(1,Math.max(0,(coordinate-offset)/size));
-        const point=click.detail?{x:fraction(click.clientX,rect.left,rect.width),y:fraction(click.clientY,rect.top,rect.height)}:{x:.5,y:.5};
-        void action(map,status,()=>api.setLocation(event.id,'map',point));
-      };
+    const slot=dialog.querySelector('[data-location-feature]');
+    let mode='',activeStart,stopMap;
+    function syncLocation() {
+      const current=events.find(item=>item.id===event.id);
+      if(!current||current.cancelled){view.close();return;}
+      const next=mapMode(current,who,Date.now());
+      if(next===mode&&current.start===activeStart)return;
+      stopMap?.();
+      mode=next;
+      activeStart=current.start;
+      slot.replaceChildren();
+      stopMap=mode?showLocationFeature(slot,api,who,current,photos,mode):null;
     }
-    view.cleanup(api.map(event.id,value=>{floor=value;showMap();},error));
-    view.cleanup(api.locations(event.id,rows=>{locations=rows;showMap();},error));
-    const expiry=setInterval(showMap,60000);view.cleanup(()=>clearInterval(expiry));
-    for(const button of dialog.querySelectorAll('[data-location]')) {
-      button.onclick=()=>void action(button,status,()=>api.setLocation(event.id,button.dataset.location));
-    }
-    if(who==='igor')formAction(dialog.querySelector('form'),async fields=>{
-      await api.saveMap(event.id,await prepareReportPhoto(fields.get('image')));
-      dialog.querySelector('form').reset();
+    syncLocation();
+    const clock=setInterval(syncLocation,1000);
+    document.addEventListener('visibilitychange',syncLocation);
+    view.cleanup(()=>{
+      clearInterval(clock);stopMap?.();
+      document.removeEventListener('visibilitychange',syncLocation);
     });
     const editButton=dialog.querySelector('[data-edit]'),cancelButton=dialog.querySelector('[data-cancel]');
     if(editButton)editButton.onclick=()=>{view.close();edit(events.find(e=>e.id===event.id)||event);};
     if(cancelButton)cancelButton.onclick=()=>void action(cancelButton,status,async()=>{
       if(!confirm('Cancelar este evento?'))return;
-      await api.saveEvent({cancelled:true},event);view.close();
+      await api.saveEvent({cancelled:true},events.find(item=>item.id===event.id)||event);view.close();
     });
   }
   return api.agenda(rows=>{
     events=rows;
     const active=rows.filter(event=>!event.cancelled);
-    const now=Date.now(),soon=active.filter(event=>event.start>=now-8*3600000),past=active.filter(event=>!soon.includes(event)).reverse();
+    const now=Date.now(),soon=active.filter(event=>(event.end||event.start+8*3600000)>now),past=active.filter(event=>!soon.includes(event)).reverse();
     const cards=items=>items.map(event=>`<button class="lc-event" type="button" data-event="${esc(event.id)}"><small>${esc(eventTime.format(event.start))}</small><b>${esc(event.title)}</b>${event.place?`<span>${esc(event.place)}</span>`:''}<span aria-hidden="true">↗</span></button>`).join('');
     list.innerHTML=(soon.length?cards(soon):'<p class="lc-empty">Nada marcado por enquanto.</p>')+(past.length?`<details><summary>Eventos passados</summary>${cards(past)}</details>`:'');
   },error=>showError(container.querySelector('[role=status]'),error));
+}
+
+function showLocationFeature(slot,api,who,event,photos,mode) {
+  const live=mode==='live';
+  slot.innerHTML=`<section class="lc-map">
+    ${live?`<h3>Onde você está?</h3><p>Sua posição fica visível por até 4 horas, dentro do horário do evento.</p>
+      <div data-map></div><div class="lc-actions">
+      <button data-location="smoking" type="button">Estou no fumódromo</button>
+      <button data-location="gone" type="button">Já fui embora</button></div><ul data-locations class="lc-list"></ul>`
+      :'<h3>Mapa do evento</h3><p>Prepare o mapa para quando o evento começar.</p><p data-map></p>'}
+    ${who==='igor'?fileForm('Carregar ou trocar o mapa do local'):''}
+    <p role="status" data-location-status></p></section>`;
+  const area=slot.firstElementChild,status=area.querySelector('[data-location-status]');
+  const target=area.querySelector('[data-map]'),error=err=>showError(status,err);
+  let floor,locations=[],closed=false,expiry;
+  function draw() {
+    if(closed)return;
+    const hasMap=validReportPhoto(floor?.image);
+    if(!live){target.textContent=hasMap?'Mapa carregado.':'O mapa ainda não foi carregado.';return;}
+    const now=Date.now();
+    const active=locations.filter(position=>{
+      const time=stamp(position.updatedAt);
+      return time>=event.start&&now-time<4*3600000
+        && (position.status!=='map'||(hasMap&&time>=stamp(floor.updatedAt)));
+    });
+    area.querySelector('[data-locations]').innerHTML=active.map(p=>`<li>${picture(p.id,photos[p.id])}<b>${esc(name(p.id))}</b><span>${places[p.status]}</span></li>`).join('');
+    for(const button of area.querySelectorAll('[data-location]')) {
+      button.setAttribute('aria-pressed',String(active.some(p=>p.id===who&&p.status===button.dataset.location)));
+    }
+    if(!hasMap){target.textContent='O mapa ainda não foi carregado.';return;}
+    target.innerHTML=`<p>Toque no mapa para indicar seu lugar.</p>
+      <button type="button" class="lc-floor" aria-label="Marcar minha posição no mapa">
+        <img src="${floor.image}" alt="Mapa do local">${active.filter(p=>p.status==='map').map(p=>`<span class="lc-pin" title="${esc(name(p.id))}" style="left:${100*p.x}%;top:${100*p.y}%">${esc(name(p.id))}</span>`).join('')}
+      </button>`;
+    const map=target.querySelector('button');
+    map.onclick=click=>{
+      const rect=map.querySelector('img').getBoundingClientRect();
+      const fraction=(coordinate,offset,size)=>Math.min(1,Math.max(0,(coordinate-offset)/size));
+      const point=click.detail?{x:fraction(click.clientX,rect.left,rect.width),y:fraction(click.clientY,rect.top,rect.height)}:{x:.5,y:.5};
+      void action(map,status,()=>api.setLocation(event.id,'map',point));
+    };
+  }
+  const stopMap=api.map(event.id,value=>{floor=value;draw();},error);
+  const stopLocations=live?api.locations(event.id,rows=>{locations=rows;draw();},error):null;
+  if(live)expiry=setInterval(draw,60000);
+  for(const button of area.querySelectorAll('[data-location]')) {
+    button.onclick=()=>void action(button,status,()=>api.setLocation(event.id,button.dataset.location));
+  }
+  const form=area.querySelector('form');
+  if(form)formAction(form,async fields=>{
+    await api.saveMap(event.id,await prepareReportPhoto(fields.get('image')));
+    form.reset();
+  });
+  return ()=>{closed=true;stopMap();stopLocations?.();clearInterval(expiry);};
 }

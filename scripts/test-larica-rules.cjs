@@ -21,7 +21,9 @@ const {context} = require('./firebase-context.cjs');
       ...(who?[mock('get',root+'/people/'+who,{data:{uid:linked?uid:'outro'}})]:[]),...mocks,
     ]});
   }
-  const parent=mock('get',club+event,{data:{cancelled:false}});
+  const active={...eventData,withMap:true,end:Date.parse(now)+3600000};
+  const parentFor=data=>mock('get',club+event,{data});
+  const parent=parentFor(active);
   for(const who of CLUB_IDS) check(who+' cria evento',{who,relative:event,data:{...eventData,by:who}});
   for(const who of ['felipe','ibrahim','sadano',null])check('fora do clube '+who,{who,relative:event,method:'get',allow:false});
   check('conta sem vínculo',{linked:false,relative:event,data:eventData,allow:false});
@@ -29,7 +31,13 @@ const {context} = require('./firebase-context.cjs');
   check('novo perfil não lê chat do XVI',{absolute:root+'/chat/m',method:'get',allow:false});
   check('novo perfil não lê contas do XVI',{absolute:root+'/expenses/item',method:'get',allow:false});
   check('evento com autor falso',{relative:event,data:{...eventData,by:'thiaga'},allow:false});
-  check('confirma presença',{relative:event+'/rsvps/caio',data:{going:true,updatedAt:now},mocks:[parent]});
+  check('confirma presença em evento legado',{relative:event+'/rsvps/caio',data:{going:true,updatedAt:now},mocks:[parentFor(eventData)]});
+  check('confirma presença em evento sem mapa',{relative:event+'/rsvps/caio',data:{going:true,updatedAt:now},mocks:[parentFor({...eventData,withMap:false,end:null})]});
+  check('cadastro sem mapa',{relative:event,data:{...eventData,withMap:false,end:null}});
+  check('cadastro com mapa e horário',{relative:event,data:active});
+  check('mapa sem fim',{relative:event,data:{...active,end:null},allow:false});
+  check('mapa com fim antes do início',{relative:event,data:{...active,end:active.start-1},allow:false});
+  check('mapa marcado com valor inválido',{relative:event,data:{...active,withMap:'sim'},allow:false});
   check('edita presença de terceiro',{relative:event+'/rsvps/thiaga',data:{going:true,updatedAt:now},mocks:[parent],allow:false});
   check('igor publica mapa',{who:'igor',relative:event+'/maps/floor',data:{image,updatedAt:now},mocks:[parent]});
   check('outro perfil não publica mapa',{relative:event+'/maps/floor',data:{image,updatedAt:now},mocks:[parent],allow:false});
@@ -40,6 +48,21 @@ const {context} = require('./firebase-context.cjs');
   check('marca saída',{relative:event+'/locations/caio',data:{status:'gone',x:0,y:0,updatedAt:now},mocks:[parent]});
   check('posição de terceiro',{relative:event+'/locations/thiaga',data:{status:'gone',x:0,y:0,updatedAt:now},mocks:[parent],allow:false});
   check('posição fora do mapa',{relative:event+'/locations/caio',data:{status:'map',x:1.5,y:0,updatedAt:now},mocks:[parent],allow:false});
+  const pending={...active,start:active.start+1};
+  const ended={...active,start:active.start-3600000,end:active.start};
+  for(const [label,data] of [['futuro',pending],['encerrado',ended],['cancelado',{...active,cancelled:true}],['legado',eventData],['sem mapa',{...eventData,withMap:false,end:null}]]){
+    const mocks=[parentFor(data)];
+    check('posição oculta em evento '+label,{relative:event+'/locations/caio',method:'get',mocks,allow:false});
+    check('lista de locais bloqueada em evento '+label,{relative:event+'/locations/caio',method:'list',mocks,allow:false});
+    check('posição não grava em evento '+label,{relative:event+'/locations/caio',data:{status:'smoking',x:0,y:0,updatedAt:now},mocks,allow:false});
+    check('mapa oculto em evento '+label,{relative:event+'/maps/floor',method:'get',mocks,allow:false});
+  }
+  check('mapa abre no início exato',{relative:event+'/maps/floor',method:'get',mocks:[parent]});
+  check('posição visível durante o evento',{relative:event+'/locations/caio',method:'get',mocks:[parent]});
+  check('Igor prepara mapa antes',{who:'igor',relative:event+'/maps/floor',data:{image,updatedAt:now},mocks:[parentFor(pending)]});
+  check('Igor confere o mapa antes',{who:'igor',relative:event+'/maps/floor',method:'get',mocks:[parentFor(pending)]});
+  check('Igor não marca localização antes',{who:'igor',relative:event+'/locations/igor',data:{status:'smoking',x:0,y:0,updatedAt:now},mocks:[parentFor(pending)],allow:false});
+  check('Igor não carrega após acabar',{who:'igor',relative:event+'/maps/floor',data:{image,updatedAt:now},mocks:[parentFor(ended)],allow:false});
   const expense={title:'Pizza',payer:'thiaga',by:'caio',split:['caio','thiaga'],amountCents:5000,cancelled:false,updatedAt:now};
   check('lançamento do clube',{relative:'/expenses/e',data:expense});
   check('sem pessoas do XVI no novo rateio',{relative:'/expenses/e',data:{...expense,split:['felipe']},allow:false});

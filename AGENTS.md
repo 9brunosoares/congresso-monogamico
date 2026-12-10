@@ -6,6 +6,7 @@
 - Avatares da Larica usam o recorte original do cadastro para fotos antigas e centralizam fotos novas. A aba Racha Conta mostra apenas o racha da Larica.
 
 ## Larica Social Club (09/12/2026)
+- Mapas são opcionais por evento (`withMap` e `end`), sem migração dos eventos antigos. Localização abre no início e fecha no fim, com a janela também nas regras do Firestore. Igor pode carregar o mapa antes. A confirmação de presença é independente.
 - O mesmo PWA usa `data-larica="on"` para abrir a Larica aos 12 membros de `CLUB_IDS`. Ibrahim, Sadano e Felipe vão direto à despedida do XVII. O cadastro histórico de 13 pessoas em `roster.js` permanece separado para as experiências do XVI.
 - `larica/club` guarda agenda, confirmações, mapas de Igor, posições manuais, chat, racha e ranking. Acesso exige UID vinculado em `people`. Só quem já votou pode ler o agregado do ranking. Ao atualizar seu voto, a contribuição anterior é substituída atomicamente. Gastos e chat da Larica têm dados próprios.
 - Os logins de Thiaga e Caio exigem provisionamento prévio em Auth e vínculo de UID em `people`; não habilitar criação pública para esses dois nomes. Fotos e troca de PIN ficam em Meu perfil. Em Jogos, o catálogo em `larica.js` aponta para a publicação existente do Super Thiaga’s World.
