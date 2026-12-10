@@ -1,6 +1,7 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
 ## Protocolos históricos do Achados e Perdidos (10/12/2026)
+- Front-end `20261210q`: fotos quadradas e centralizadas na ficha e nas miniaturas. A lista carrega fotos sob demanda e reaproveita a mesma leitura ao abrir a ficha.
 - Front-end `20261210p`: itens históricos do WhatsApp usam `legacy:true` e exibem o número original. A sequência LSC fica independente em `foundSettings/protocol`. A lista usa a data original de publicação e a foto histórica é enquadrada na ficha. Protocolos 157–161 fornecidos por Bru, originalmente publicados por Igor.
 
 ## Identidade da Larica nas instalações antigas (10/12/2026)

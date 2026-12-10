@@ -5,13 +5,14 @@ const protocol=item=>item.legacy===true?String(item.number):'LSC-'+String(item.n
 
 function foundCard(item) {
   const state=item.returned?'Devolvido':item.claim?'Reconhecido':'Aguardando dono';
-  return `<button class="lc-event lc-found-card" type="button" data-found="${esc(item.id)}">
+  return `<button class="lc-event lc-found-card${item.hasPhoto?' lc-found-card--photo':''}" type="button" data-found="${esc(item.id)}">
+    ${item.hasPhoto?'<span class="lc-found-thumb" data-found-thumb aria-hidden="true"></span>':''}
     <small>Protocolo · ${esc(protocol(item))}</small><b>${esc(item.title)}</b>
     <span>${item.legacy===true?'':esc(item.place)+' · '}${state}</span><span aria-hidden="true">↗</span>
   </button>`;
 }
 
-export function openFound(item,api,who,attach) {
+function openFound(item,api,who,attach,loadPhoto) {
   const view=attach(panel(item.title,`<p class="lc-protocol">Protocolo ${esc(protocol(item))}</p>
     <div data-item-photo></div><div data-item-content>Carregando…</div><p role="status"></p>`));
   const status=view.dialog.querySelector('[role=status]'),target=view.dialog.querySelector('[data-item-content]');
@@ -21,9 +22,9 @@ export function openFound(item,api,who,attach) {
   view.cleanup(()=>{closed=true;});
   if(item.hasPhoto){
     photo.textContent='Carregando foto…';
-    api.foundPhoto(item.id).then(image=>{
+    loadPhoto(item.id).then(image=>{
       if(closed)return;
-      photo.innerHTML=validReportPhoto(image)?`<img class="lc-found-photo${item.legacy===true?' lc-found-photo-legacy':''}" alt="${esc(item.title)}" src="${image}">`:'';
+      photo.innerHTML=`<img class="lc-found-photo" alt="${esc(item.title)}" src="${image}">`;
     }).catch(error=>{if(!closed){photo.textContent='';report(error);}});
   }
   view.cleanup(api.foundItem(item.id,row=>{
@@ -56,7 +57,35 @@ export function foundView(container,api,who,attach) {
     <button class="lc-primary" type="button" data-register-found>Registrar objeto</button>
     <p role="status"></p><div data-found-list>Carregando…</div>`;
   const list=container.querySelector('[data-found-list]'),status=container.querySelector('[role=status]');
+  const photos=new Map();
   let items=[];
+  function loadPhoto(id) {
+    if(!photos.has(id)){
+      photos.set(id,api.foundPhoto(id).then(image=>{
+        if(!validReportPhoto(image))throw Error('Foto indisponível.');
+        return image;
+      }).catch(error=>{photos.delete(id);throw error;}));
+    }
+    return photos.get(id);
+  }
+  function fillThumbnail(slot) {
+    const id=slot.closest('[data-found]').dataset.found;
+    void loadPhoto(id).then(source=>{
+      if(!slot.isConnected)return;
+      const img=document.createElement('img');
+      img.alt='';
+      img.decoding='async';
+      img.src=source;
+      slot.replaceChildren(img);
+    }).catch(()=>{if(slot.isConnected)slot.classList.add('lc-found-thumb-unavailable');});
+  }
+  const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting||!entry.target.isConnected)continue;
+      observer.unobserve(entry.target);
+      fillThumbnail(entry.target);
+    }
+  },{root:container.closest('.lc-scroll'),rootMargin:'96px'}):null;
   container.querySelector('[data-register-found]').onclick=()=>{
     const view=attach(panel('Registrar objeto',`<form class="lc-form">
       <label>O que você encontrou?<input name="title" required maxlength="80"></label>
@@ -75,12 +104,18 @@ export function foundView(container,api,who,attach) {
   list.onclick=event=>{
     const id=event.target.closest('[data-found]')?.dataset.found;
     const item=items.find(row=>row.id===id);
-    if(item)openFound(item,api,who,attach);
+    if(item)openFound(item,api,who,attach,loadPhoto);
   };
-  return api.foundItems(rows=>{
+  const stop=api.foundItems(rows=>{
+    observer?.disconnect();
+    const historyOpen=list.querySelector('.lc-found-history')?.open;
     items=rows;
     const available=rows.filter(row=>!row.returned),returned=rows.filter(row=>row.returned);
     list.innerHTML=(available.length?available.map(row=>foundCard(row)).join(''):'<p class="lc-empty">Nenhum objeto aguardando retirada.</p>')
-      +(returned.length?`<details class="lc-found-history"><summary>Devolvidos (${returned.length})</summary>${returned.map(row=>foundCard(row)).join('')}</details>`:'');
+      +(returned.length?`<details class="lc-found-history" ${historyOpen?'open':''}><summary>Devolvidos (${returned.length})</summary>${returned.map(row=>foundCard(row)).join('')}</details>`:'');
+    for(const slot of list.querySelectorAll('[data-found-thumb]')){
+      if(observer)observer.observe(slot);else fillThumbnail(slot);
+    }
   },error=>{list.textContent='';showError(status,error);});
+  return ()=>{observer?.disconnect();stop();};
 }

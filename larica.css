@@ -111,14 +111,28 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-found-lens::after {content:"";position:absolute;top:7px;left:6px;width:7px;height:2px;background:currentColor;border-radius:2px;transform:rotate(45deg);transform-origin:left center}
 .lc-home-links span {flex:none}
 .lc-page .lc-found-card {background:#eff3e3;border-color:#b7c89e}
+.lc-page .lc-found-card--photo {
+  grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:auto auto auto;
+  grid-template-areas:"photo number arrow" "photo title arrow" "photo state arrow";column-gap:12px;align-items:center
+}
+.lc-found-card--photo>small {grid-area:number}
+.lc-found-card--photo>b {grid-area:title}
+.lc-found-card--photo>span:not([aria-hidden]) {grid-area:state}
+.lc-found-card--photo>span:last-child {grid-area:arrow}
+.lc-found-card--photo>span.lc-found-thumb {
+  grid-area:photo;display:block;width:64px;aspect-ratio:1;overflow:hidden;border-radius:8px;
+  background:#dce4cb
+}
+.lc-found-thumb img,.lc-found-photo {display:block;aspect-ratio:1;object-fit:cover;object-position:center}
+.lc-found-thumb img {width:100%;height:100%}
+.lc-found-thumb-unavailable {border:1px dashed #aab898}
 .lc-page .lc-poll-card {background:#f1e2f7;border-color:#cbb0d4}
 .lc-home-notices {display:grid;gap:8px}
 .lc-home-notices .lc-event {margin:0}
 .lc-found-back {margin-bottom:16px}
 .lc-found-history {margin-top:20px}
 .lc-protocol {font-family:var(--f-mono);color:var(--lc-purple);letter-spacing:.06em}
-.lc-found-photo {width:100%;max-height:360px;object-fit:contain;background:#e9dfcb;border-radius:10px}
-.lc-found-photo-legacy {display:block;width:min(100%,288px);max-height:none;aspect-ratio:3/4;object-fit:cover;margin-inline:auto}
+.lc-found-photo {width:min(100%,340px);margin-inline:auto;background:#e9dfcb;border-radius:10px}
 .lc-poll-options {display:grid;gap:8px}
 .lc-poll-options button {text-align:left;overflow-wrap:anywhere}
 .lc-poll-option {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:#fff9eb;border:1px solid var(--lc-line);border-radius:10px;padding:9px 12px;overflow-wrap:anywhere}
