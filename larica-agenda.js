@@ -1,6 +1,8 @@
 import {esc, name, picture, eventTime, showError, action, formAction, panel, fileForm} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
 import {normalizeHttpsLink} from './official-links.js?v=20261209d';
+import {calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDay,monthMarkup} from './larica-calendar.js?v=20261210b';
+import {homeMarkup} from './larica-home.js?v=20261210b';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};
 const stamp = value => value?.toMillis?.() || 0;
@@ -20,14 +22,58 @@ function eventLink(input) {
   return canonical;
 }
 
-export function agendaView(container,api,who,photos,attach) {
-  container.innerHTML='<div class="lc-section"><h2>Agenda</h2><button class="lc-primary" type="button" data-add>Novo evento</button></div><p role="status"></p><div data-events>Carregando…</div>';
+function eventCard(event,label) {
+  return `<button class="lc-event" type="button" data-event="${esc(event.id)}">
+    <small>${esc(label)}</small><b>${esc(event.title)}</b>${event.place?`<span>${esc(event.place)}</span>`:''}<span aria-hidden="true">↗</span>
+  </button>`;
+}
+
+export function plannerView(container,api,who,photos,attach,section) {
+  const home=section==='home';
+  container.innerHTML=home?'<p role="status"></p><div data-home>Carregando…</div>':`
+    <div class="lc-section"><h2>Agenda</h2><button class="lc-primary" type="button" data-add>Novo evento</button></div>
+    <p role="status"></p>
+    <section class="lc-calendar" aria-label="Calendário da agenda">
+      <div class="lc-calendar-nav">
+        <button type="button" data-month="-1" aria-label="Mês anterior">‹</button>
+        <button type="button" data-today>Hoje</button>
+        <button type="button" data-month="1" aria-label="Próximo mês">›</button>
+      </div>
+      <div data-calendar></div>
+    </section>
+    <section class="lc-calendar-events" aria-label="Eventos do dia selecionado">
+      <h3 data-date-heading aria-live="polite"></h3>
+      <div data-events>Carregando…</div>
+    </section>`;
+  const homeSlot=container.querySelector('[data-home]');
+  const calendar=container.querySelector('[data-calendar]');
   const list=container.querySelector('[data-events]');
+  const heading=container.querySelector('[data-date-heading]');
+  const status=container.querySelector('[role=status]');
   let events=[];
+  let day=calendarDay(),month=calendarMonth(day),loaded=false,lastHome='';
+  function draw() {
+    if(home){
+      if(!loaded)return;
+      const markup=homeMarkup(events,Date.now(),eventCard);
+      if(markup!==lastHome){
+        homeSlot.innerHTML=markup;
+        lastHome=markup;
+      }
+      return;
+    }
+    calendar.innerHTML=monthMarkup(events,month,day,calendarDay());
+    heading.textContent=calendarLabel.format(day);
+    if(!loaded)return;
+    const items=eventsOnDay(events,day);
+    list.innerHTML=items.length?items.map(event=>eventCard(event,calendarDay(event.start)===day?eventHour.format(event.start):'Continuação')).join('')
+      :'<p class="lc-empty">Nada marcado para este dia.</p>';
+  }
   function edit(previous) {
+    const date=previous?dateInput(previous.start):home?'':new Date(day).toISOString().slice(0,10)+'T19:00';
     const view=attach(panel(previous?'Editar evento':'Novo evento',`<form class="lc-form">
       <label>Nome do evento<input name="title" required maxlength="120" value="${esc(previous?.title)}"></label>
-      <label>Início em São Paulo<input name="date" required type="datetime-local" value="${dateInput(previous?.start)}"></label>
+      <label>Início em São Paulo<input name="date" required type="datetime-local" value="${date}"></label>
       <label>Local<input name="place" maxlength="160" value="${esc(previous?.place)}"></label>
       <label>Detalhes<textarea name="note" maxlength="600">${esc(previous?.note)}</textarea></label>
       <label>Link do evento (opcional)<input name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://" maxlength="2000" value="${esc(previous?.url)}"></label>
@@ -49,14 +95,33 @@ export function agendaView(container,api,who,photos,attach) {
       const url=eventLink(fields.get('url'));
       await api.saveEvent({title,start,end,withMap,url,place:fields.get('place').trim(),note:fields.get('note').trim()},previous);
       view.close();
+      if(!home&&container.contains(calendar)){
+        day=calendarDay(start);
+        month=calendarMonth(day);
+        draw();
+      }
     });
   }
-  container.querySelector('[data-add]').onclick=()=>edit();
-  list.onclick=event=>{
-    if(!event.target.closest('[data-event]'))return;
-    const selected=events.find(item=>item.id===event.target.closest('[data-event]').dataset.event);
-    if(selected&&!selected.cancelled) openEvent(selected);
-  };
+  function onClick(event) {
+    const button=event.target.closest('button');
+    if(!button)return;
+    if(button.hasAttribute('data-add')){edit();return;}
+    if(button.dataset.event){
+      const selected=events.find(item=>item.id===button.dataset.event);
+      if(selected)openEvent(selected);
+      return;
+    }
+    if(button.dataset.day){
+      day=Number(button.dataset.day);
+      draw();
+      calendar.querySelector(`[data-day="${day}"]`)?.focus({preventScroll:true});
+    }else if(button.dataset.month||button.hasAttribute('data-today')){
+      day=button.dataset.month?calendarMonth(month,Number(button.dataset.month)):calendarDay();
+      month=calendarMonth(day);
+      draw();
+    }
+  }
+  container.addEventListener('click',onClick);
   function openEvent(event) {
     let url='';
     try { url=eventLink(event.url); } catch {}
@@ -108,13 +173,18 @@ export function agendaView(container,api,who,photos,attach) {
       await api.saveEvent({cancelled:true},events.find(item=>item.id===event.id)||event);view.close();
     });
   }
-  return api.agenda(rows=>{
-    events=rows;
-    const active=rows.filter(event=>!event.cancelled);
-    const now=Date.now(),soon=active.filter(event=>(event.end||event.start+8*3600000)>now),past=active.filter(event=>!soon.includes(event)).reverse();
-    const cards=items=>items.map(event=>`<button class="lc-event" type="button" data-event="${esc(event.id)}"><small>${esc(eventTime.format(event.start))}</small><b>${esc(event.title)}</b>${event.place?`<span>${esc(event.place)}</span>`:''}<span aria-hidden="true">↗</span></button>`).join('');
-    list.innerHTML=(soon.length?cards(soon):'<p class="lc-empty">Nada marcado por enquanto.</p>')+(past.length?`<details><summary>Eventos passados</summary>${cards(past)}</details>`:'');
-  },error=>showError(container.querySelector('[role=status]'),error));
+  draw();
+  const stop=api.agenda(rows=>{
+    events=rows.filter(event=>!event.cancelled);
+    loaded=true;
+    status.textContent='';
+    draw();
+  },error=>{
+    if(!loaded)(homeSlot||list).textContent='';
+    showError(status,error);
+  });
+  const clock=home?setInterval(draw,60_000):null;
+  return ()=>{stop();clearInterval(clock);container.removeEventListener('click',onClick);};
 }
 
 function showLocationFeature(slot,api,who,event,photos,mode) {

@@ -1,5 +1,9 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Início e calendário da Larica (10/12/2026)
+- Início destaca o próximo evento, ou o evento em curso com fim cadastrado, com acesso ao mesmo detalhe da Agenda. Mostra até dois eventos seguintes e atalhos para Chat e Jogos.
+- Agenda abre no dia atual de São Paulo e permite selecionar a data e navegar por mês. Um evento com fim definido aparece em todos os dias que ocupa. Fim à meia-noite não ocupa o dia seguinte. Cadastro, presença, links e mapas usam as mesmas operações existentes. Front-end `20261210b`.
+
 ## Abertura da Larica e prévia de mapas (10/12/2026)
 - O carregamento, a entrada, o cabeçalho e o ícone da Larica usam o símbolo amarelo e rosa sobre fundo roxo. A animação respeita a preferência de movimento reduzido. A despedida XVII para Ibrahim, Sadano e Felipe continua no fluxo existente.
 - No detalhe de eventos com mapa, membros da Larica podem ver a imagem antes do início. Presença no mapa e os status de localização continuam disponíveis só entre `start` e `end`, inclusive nas regras do Firestore. A edição da imagem continua com Igor. Front-end `20261210a`.

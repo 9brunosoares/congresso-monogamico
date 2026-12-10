@@ -1,0 +1,31 @@
+import {esc,eventTime} from './larica-ui.js?v=20261209b';
+
+const ticketDay = new Intl.DateTimeFormat('pt-BR',{day:'2-digit',timeZone:'America/Sao_Paulo'});
+const ticketMonth = new Intl.DateTimeFormat('pt-BR',{month:'short',timeZone:'America/Sao_Paulo'});
+
+export function homeMarkup(events,now,eventCard) {
+  const running=events.find(event=>event.start<=now&&event.end>now);
+  const upcoming=events.filter(event=>event.start>now);
+  const first=running||upcoming[0];
+  const queue=(running?upcoming:upcoming.slice(1)).slice(0,2);
+  return `<section class="lc-home" aria-label="Início">
+    <div class="lc-home-ticket">
+      ${first?`<div class="lc-ticket-top">
+        <span>${running?'Acontecendo agora':'Próximo rolê'}</span>
+        <div class="lc-ticket-date" aria-hidden="true"><b>${ticketDay.format(first.start)}</b><small>${ticketMonth.format(first.start).replace('.','')}</small></div>
+      </div>`:''}
+      <h2>${first?esc(first.title):'Qual é o próximo rolê?'}</h2>
+      ${first?`<p class="lc-ticket-time">${running?('Até '+esc(eventTime.format(first.end))):esc(eventTime.format(first.start))}</p>
+      ${first.place?`<p class="lc-ticket-place">${esc(first.place)}</p>`:''}`:''}
+      <div class="lc-ticket-actions">
+        ${first?`<button class="lc-primary" type="button" data-event="${esc(first.id)}">Ver evento</button>`:'<button class="lc-primary" type="button" data-add>Marcar um rolê</button>'}
+        <button class="lc-ticket-link" type="button" data-open-section="agenda">Abrir agenda <span aria-hidden="true">↗</span></button>
+      </div>
+    </div>
+    ${queue.length?`<section class="lc-home-queue"><h3>Em seguida</h3>${queue.map(event=>eventCard(event,eventTime.format(event.start))).join('')}</section>`:''}
+    <div class="lc-home-links">
+      <button class="lc-home-chat" type="button" data-open-section="chat">Chat anônimo <span aria-hidden="true">↗</span></button>
+      <button class="lc-home-games" type="button" data-open-section="games">Jogos <span aria-hidden="true">↗</span></button>
+    </div>
+  </section>`;
+}

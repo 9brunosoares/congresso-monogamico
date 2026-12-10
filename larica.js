@@ -1,5 +1,5 @@
 import {laricaData} from './larica-data.js?v=20261209b';
-import {agendaView} from './larica-agenda.js?v=20261210a';
+import {plannerView} from './larica-agenda.js?v=20261210b';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261209b';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
@@ -11,7 +11,7 @@ const GAMES = [{
   title:'Super Thiaga’s World',
   url:'https://9brunosoares.github.io/super-thiaga-world/',
 }];
-const navigation = [['agenda','Agenda'],['chat','Chat'],['games','Jogos'],['finance','Racha Conta'],['ranking','Ranking']];
+const navigation = [['home','Início'],['agenda','Agenda'],['chat','Chat'],['games','Jogos'],['finance','Racha Conta'],['ranking','Ranking']];
 
 export function mountLarica(root,{who,uid,onLogout}) {
   const api=laricaData(who,uid), dialogs=new Set(), photos={};
@@ -39,7 +39,8 @@ export function mountLarica(root,{who,uid,onLogout}) {
   function activate(section) {
     stopView?.();
     const views={
-      agenda:()=>agendaView(main,api,who,photos,attach),
+      home:()=>plannerView(main,api,who,photos,attach,'home'),
+      agenda:()=>plannerView(main,api,who,photos,attach,'agenda'),
       chat:()=>chatView(main,api),
       finance:()=>financeView(main,api,who,attach),
       ranking:()=>rankingView(main,api,who,uid,photos),
@@ -71,7 +72,13 @@ export function mountLarica(root,{who,uid,onLogout}) {
     const button=event.target.closest('[data-lc-nav]');
     if(button&&!button.hasAttribute('aria-current'))activate(button.dataset.lcNav);
   };
+  main.addEventListener('click',event=>{
+    const section=event.target.closest('[data-open-section]')?.dataset.openSection;
+    if(!section)return;
+    activate(section);
+    root.querySelector('[aria-current="page"]').focus({preventScroll:true});
+  });
   profile.onclick=()=>attach(openProfile(api,who,onLogout));
-  activate('agenda');
+  activate('home');
   return {close(){stopView?.();stopPhotos();for(const view of dialogs)view.close();root.replaceChildren();}};
 }
