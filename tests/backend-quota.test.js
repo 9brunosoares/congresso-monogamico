@@ -9,6 +9,7 @@ import path from 'node:path';
 test('backend: carregamento por tela, cache de fotos, paginação, pausa e limite de cota',async()=>{
  const saved={DateNow:Date.now,setInterval:globalThis.setInterval,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,window:globalThis.window,document:globalThis.document,indexedDB:globalThis.indexedDB,sessionStorage:globalThis.sessionStorage,localStorage:globalThis.localStorage};
  const onlineDescriptor=Object.getOwnPropertyDescriptor(navigator,'onLine');
+ const vendorDescriptor=Object.getOwnPropertyDescriptor(navigator,'vendor');
  const files=[],listeners=[],gets=[],writes=[],handlers={},timers=new Map(),stored=new Map();let id=0,state,cacheSettings;
  const user={uid:'quota-test-uid',email:'bruno@congresso.app'},stamp=n=>({toMillis:()=>n});
  const row=(name,i)=>({id:name+i,createdAt:stamp(i),text:'Mensagem '+i,who:'ob',what:'Denúncia '+i,status:'ok',hasPhoto:true});
@@ -56,6 +57,7 @@ test('backend: carregamento por tela, cache de fotos, paginação, pausa e limit
   await fs.writeFile(backendPath,source);
   const api=await import(pathToFileURL(backendPath).href);await api.start(next=>{state=next});await flush();await flush();
   assert(state.ready);assert.equal(cacheSettings.localCache.kind,'persistent');assert(cacheSettings.localCache.tabManager.multi);
+  assert.equal(cacheSettings.experimentalForceLongPolling,false);
   assert.deepEqual(active().map(x=>x.ref.path).sort(),['agenda','cases','chat','expenses','financeClosings/main','officialLinks/main','payments','points','scoreClosures/main','settings/main','travelPlans/bruno','tripPosts']);
   assert(active().find(x=>x.ref.path==='chat').ref.filters.some(f=>f.limit===1));
   assert(active().find(x=>x.ref.path==='tripPosts').ref.filters.some(f=>f.limit===2));
@@ -114,9 +116,17 @@ test('backend: carregamento por tela, cache de fotos, paginação, pausa e limit
   Date.now=()=>Date.parse('2026-11-28T03:00:00Z');
   await api.recordPilotUsage('open');assert.equal(writes.length,4);
   assert.equal(gets.length,readsBeforePilot);assert.equal(listeners.length,listenersBeforePilot);
+  globalThis.document.documentElement={dataset:{larica:'on'}};
+  Object.defineProperty(navigator,'vendor',{value:'Apple Computer, Inc.',configurable:true});
+  await import(pathToFileURL(backendPath).href+'?apple');
+  assert.equal(cacheSettings.experimentalForceLongPolling,true);
+  Object.defineProperty(navigator,'vendor',{value:'Google Inc.',configurable:true});
+  await import(pathToFileURL(backendPath).href+'?chromium');
+  assert.equal(cacheSettings.experimentalForceLongPolling,false);
  }finally{
   Date.now=saved.DateNow;for(const key of ['setInterval','setTimeout','clearTimeout','window','document','indexedDB','sessionStorage','localStorage']){if(saved[key]===undefined)delete globalThis[key];else globalThis[key]=saved[key]}
   delete globalThis.__quotaFixture;await Promise.all(files.map(file=>fs.rm(file,{force:true})));
   if(onlineDescriptor)Object.defineProperty(navigator,'onLine',onlineDescriptor);else delete navigator.onLine;
+  if(vendorDescriptor)Object.defineProperty(navigator,'vendor',vendorDescriptor);else delete navigator.vendor;
  }
 });

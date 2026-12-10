@@ -15,8 +15,14 @@ import {CLUB_IDS, PROFILES, NEW_PEOPLE} from './larica-model.js?v=20261209a';
 import { dayKey, tripStarted, tripPhotoDay, applyBallot, validatePin, decodeTally, VOTE_DAYS, votingKey, votingOpen, resultDay, alreadyVotedMessage, notice } from './shared.js?v=20261122e';
 
 const app=initializeApp(firebaseConfig), auth=getAuth(app);
+// Os listeners do WebKit demoraram a entregar o mapa no transporte automático.
+const appleLarica=globalThis.document?.documentElement?.dataset?.larica==='on'
+ &&globalThis.navigator?.vendor==='Apple Computer, Inc.';
 // O SDK recua para memória se IndexedDB não estiver disponível no navegador.
-const db=initializeFirestore(app,{localCache:typeof indexedDB==='undefined'?memoryLocalCache():persistentLocalCache({tabManager:persistentMultipleTabManager(),cacheSizeBytes:40*1024*1024})});
+const db=initializeFirestore(app,{
+ experimentalForceLongPolling:appleLarica,
+ localCache:typeof indexedDB==='undefined'?memoryLocalCache():persistentLocalCache({tabManager:persistentMultipleTabManager(),cacheSizeBytes:40*1024*1024}),
+});
 const emptyState=()=>({me:null,admin:false,ready:false,budget:0,points:[],exps:[],payments:[],financeHistory:[],historyHasMore:false,historyLoading:false,shame:[],hasMural:false,casePhotos:{},photoErrors:{},tripPosts:[],tripPhotos:{},tripPhotoErrors:{},tripPostedDay:null,chat:[],chatHasMore:false,chatLoadingOlder:false,muralHasMore:false,muralLoadingOlder:false,pixKeys:{},tasks:[],querido:{},qvoted:{},voterCount:0,attendance:{},attendanceReady:{},loaded:{},agenda:[],error:''});
 let state=emptyState(), notify=()=>{}, generation=0,currentDay=dayKey(),currentView='inicio',sessionReady=false,paused=false,quotaBlocked=false;
 let firstSnapshots=new Set(),required=new Set(),chatHead=[],chatOlder=[],chatCursor=null,muralHead=[],muralOlder=[],muralCursor=null,backgroundTimer;

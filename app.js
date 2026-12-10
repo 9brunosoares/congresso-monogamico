@@ -9,7 +9,7 @@ import {createChatColors} from './chat-colors.js?v=20261107c';
 import {bindAgendaSwipe,adjacentDay} from './agenda-gesture.js';
 import {PEOPLE, P, ALL, EMOJIS} from './roster.js?v=20261120j';
 import {dayKey,tripStarted,tripPhotoDay,votingOpen,missedVotePoints,VOTE_DAYS,votingKey,resultDay,alreadyVotedMessage,scoringPoints,notice} from './shared.js?v=20261122e';
-import * as backend from './backend.js?v=20261209a';
+import * as backend from './backend.js?v=20261210f';
 import {APP_PEOPLE, ARCHIVE_IDS, CLUB_IDS, NEW_PEOPLE, PROFILES} from './larica-model.js?v=20261209b';
 import {nanuAgendaAccess} from './nanu-poll-model.js?v=20261121t';
 import {igorAgendaAccess} from './igor-poll-model.js?v=20261121p';
