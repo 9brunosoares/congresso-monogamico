@@ -1,6 +1,6 @@
 import {action,esc,panel} from './larica-ui.js?v=20261209b';
 
-const launchDay=Date.parse('2026-12-11T00:00:00Z')/86_400_000;
+const launchDay=Date.parse('2026-12-10T00:00:00Z')/86_400_000;
 const duration=10;
 const dayInSaoPaulo=()=>Math.floor((Date.now()-10_800_000)/86_400_000);
 

@@ -4,7 +4,7 @@ import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261210k';
 import {gamesView} from './larica-games.js?v=20261210i';
 import {foundView} from './larica-found.js?v=20261210k';
-import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261210m';
+import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261210n';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
 
 export {openProfile};
