@@ -1,5 +1,5 @@
 import {laricaData} from './larica-data.js?v=20261209b';
-import {agendaView} from './larica-agenda.js?v=20261209d';
+import {agendaView} from './larica-agenda.js?v=20261210a';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261209b';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
@@ -17,7 +17,10 @@ export function mountLarica(root,{who,uid,onLogout}) {
   const api=laricaData(who,uid), dialogs=new Set(), photos={};
   let stopView;
   root.innerHTML=`<div class="lc-page">
-    <header class="lc-top"><div class="lc-brand"><span>Social Club</span><h1>Larica</h1></div>
+    <header class="lc-top"><div class="lc-brand">
+      <img class="lc-mark" src="assets/larica/club-mark-192.png" width="46" height="46" alt="">
+      <h1>Larica <span>Social Club</span></h1>
+    </div>
       <button type="button" class="lc-profile" aria-label="Meu perfil" data-profile>${picture(who)} <span>${esc(name(who))}</span></button>
     </header><p class="lc-error" role="status" data-shell-status></p>
     <main class="lc-main"></main>

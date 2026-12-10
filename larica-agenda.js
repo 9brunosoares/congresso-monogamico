@@ -7,10 +7,9 @@ const stamp = value => value?.toMillis?.() || 0;
 const dateInput = value => value?new Date(value-3*3600000).toISOString().slice(0,16):'';
 const parseDate = value => Date.parse(value+':00-03:00');
 
-function mapMode(event,who,now) {
+function mapMode(event,now) {
   if(event.withMap!==true||!(event.end>event.start)||now>=event.end)return '';
-  if(now>=event.start)return 'live';
-  return who==='igor'?'prepare':'';
+  return now>=event.start?'live':'preview';
 }
 
 function eventLink(input) {
@@ -87,7 +86,7 @@ export function agendaView(container,api,who,photos,attach) {
     function syncLocation() {
       const current=events.find(item=>item.id===event.id);
       if(!current||current.cancelled){view.close();return;}
-      const next=mapMode(current,who,Date.now());
+      const next=mapMode(current,Date.now());
       if(next===mode&&current.start===activeStart)return;
       stopMap?.();
       mode=next;
@@ -125,7 +124,7 @@ function showLocationFeature(slot,api,who,event,photos,mode) {
       <div data-map></div><div class="lc-actions">
       <button data-location="smoking" type="button">Estou no fumódromo</button>
       <button data-location="gone" type="button">Já fui embora</button></div><ul data-locations class="lc-list"></ul>`
-      :'<h3>Mapa do evento</h3><p>Prepare o mapa para quando o evento começar.</p><p data-map></p>'}
+      :'<h3>Mapa do evento</h3><div data-map></div>'}
     ${who==='igor'?fileForm('Carregar ou trocar o mapa do local'):''}
     <p role="status" data-location-status></p></section>`;
   const area=slot.firstElementChild,status=area.querySelector('[data-location-status]');
@@ -134,7 +133,12 @@ function showLocationFeature(slot,api,who,event,photos,mode) {
   function draw() {
     if(closed)return;
     const hasMap=validReportPhoto(floor?.image);
-    if(!live){target.textContent=hasMap?'Mapa carregado.':'O mapa ainda não foi carregado.';return;}
+    if(!live){
+      target.innerHTML=hasMap
+        ?`<p>A marcação de posição abre no início do evento.</p><div class="lc-floor"><img src="${floor.image}" alt="Mapa do local"></div>`
+        :floor===undefined?'Carregando mapa…':'O mapa ainda não foi carregado.';
+      return;
+    }
     const now=Date.now();
     const active=locations.filter(position=>{
       const time=stamp(position.updatedAt);
@@ -145,7 +149,7 @@ function showLocationFeature(slot,api,who,event,photos,mode) {
     for(const button of area.querySelectorAll('[data-location]')) {
       button.setAttribute('aria-pressed',String(active.some(p=>p.id===who&&p.status===button.dataset.location)));
     }
-    if(!hasMap){target.textContent='O mapa ainda não foi carregado.';return;}
+    if(!hasMap){target.textContent=floor===undefined?'Carregando mapa…':'O mapa ainda não foi carregado.';return;}
     target.innerHTML=`<p>Toque no mapa para indicar seu lugar.</p>
       <button type="button" class="lc-floor" aria-label="Marcar minha posição no mapa">
         <img src="${floor.image}" alt="Mapa do local">${active.filter(p=>p.status==='map').map(p=>`<span class="lc-pin" title="${esc(name(p.id))}" style="left:${100*p.x}%;top:${100*p.y}%">${esc(name(p.id))}</span>`).join('')}
@@ -158,7 +162,8 @@ function showLocationFeature(slot,api,who,event,photos,mode) {
       void action(map,status,()=>api.setLocation(event.id,'map',point));
     };
   }
-  const stopMap=api.map(event.id,value=>{floor=value;draw();},error);
+  draw();
+  const stopMap=api.map(event.id,value=>{floor=value??null;draw();},error);
   const stopLocations=live?api.locations(event.id,rows=>{locations=rows;draw();},error):null;
   if(live)expiry=setInterval(draw,60000);
   for(const button of area.querySelectorAll('[data-location]')) {

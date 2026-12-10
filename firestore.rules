@@ -1030,9 +1030,6 @@ service cloud.firestore {
     return d.cancelled == false && eventHasMap(d) && request.time.toMillis() < d.end;
    }
    function liveEvent(d) { return mapAvailable(d) && request.time.toMillis() >= d.start; }
-   function canReadMap(d) {
-    return liveEvent(d) || (personId() == 'igor' && mapAvailable(d));
-   }
    function validEvent(d) {
     return d.keys().hasAll(['title','start','place','note','by','cancelled','updatedAt'])
      && d.keys().hasOnly(['title','start','place','note','by','cancelled','updatedAt','withMap','end','url'])
@@ -1060,7 +1057,7 @@ service cloud.firestore {
       && only(request.resource.data,['going','updatedAt']) && request.resource.data.going is bool && stamp(request.resource.data);
     }
     match /maps/{mapId} {
-     allow get: if mapId == 'floor' && isClubMember() && canReadMap(get(eventPath(id)).data);
+     allow get: if mapId == 'floor' && isClubMember() && mapAvailable(get(eventPath(id)).data);
      allow create, update: if mapId == 'floor' && isClubMember() && personId() == 'igor'
       && mapAvailable(get(eventPath(id)).data) && image(request.resource.data);
     }

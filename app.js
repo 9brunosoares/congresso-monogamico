@@ -219,11 +219,20 @@ async function offerDailyQuiz(){
 async function act(button,run){
   const key=button?.id;if(button?.disabled||(key&&busyActions.has(key)))return;
   if(key)busyActions.add(key);
-  if(button){button.disabled=true;button.setAttribute("aria-busy","true");button.dataset.original=button.innerHTML;button.innerHTML=loader()+"<span>Enviando…</span>";}
+  if(button){button.disabled=true;button.setAttribute("aria-busy","true");button.dataset.original=button.innerHTML;button.innerHTML=(clubOn()?'<i class="lc-busy" aria-hidden="true"></i>':loader())+"<span>Enviando…</span>";}
   try{await run();}catch(e){backend.reportError?.(e);toast(backend.errorText(e));}
   finally{if(key)busyActions.delete(key);if(button){button.disabled=false;button.removeAttribute("aria-busy");button.innerHTML=button.dataset.original;}const current=key?document.getElementById?.(key):null;if(current)current.disabled=false;}
 }
 function loader(){return '<span class="union-loader" aria-hidden="true"><span class="jewel-ring ring-left"><i class="gem"></i></span> <span class="jewel-ring ring-right"><i class="gem"></i></span> <span class="lock"><i class="shackle"></i><i class="lock-body"><b class="keyhole"></b></i></span></span>';}
+function laricaBoot(message,error=false){
+ return `<main class="lc-boot">
+   <img class="lc-mark" src="assets/larica/club-mark-192.png" width="88" height="88" alt="">
+   <h1>Larica <span>Social Club</span></h1>
+   ${error?'':'<span class="lc-boot-meter" aria-hidden="true"></span>'}
+   <p role="${error?'alert':'status'}">${esc(message)}</p>
+   ${error?'<button class="btn lc-retry" id="retry" type="button">Tentar novamente</button>':''}
+ </main>`;
+}
 let loginPerson=null;
 function viewLogin(){
   let sel=loginPerson;
@@ -231,9 +240,13 @@ function viewLogin(){
   const larica=clubOn(), provisioned=larica&&NEW_PEOPLE.some(person=>person.id===sel);
   const enterLabel=larica?'Entrar na Larica':'Entrar no congresso';
   $('#root').innerHTML=`<div class="app"><form class="login" id="loginForm">
-    <div class="badge"><div class="lanyard"><span>${larica?'LARICA SC':'CREDENCIAL'}</span><span>${larica?'SOCIAL CLUB':'XVI CONGRESSO'}</span></div><div class="body">
-    <div class="eyebrow">${larica?'Bem-vindo à':'Bem-vindo ao'}</div><h1>${larica?'Larica Social Club':'<em>XVI</em> Congresso Monogâmico'}</h1>
-    <p class="muted" style="margin:10px 0 0">${larica?'Escolha sua conta e entre com seu PIN.':'Escolha sua foto e use seu PIN. No primeiro acesso, crie um PIN de 6 dígitos.'}</p></div></div>
+    ${larica?`<div class="lc-entry">
+      <img class="lc-mark" src="assets/larica/club-mark-192.png" width="44" height="44" alt="">
+      <h1>Larica <span>Social Club</span></h1><p>Escolha sua conta e entre com seu PIN.</p>
+    </div>`:`<div class="badge"><div class="lanyard"><span>CREDENCIAL</span><span>XVI CONGRESSO</span></div><div class="body">
+      <div class="eyebrow">Bem-vindo ao</div><h1><em>XVI</em> Congresso Monogâmico</h1>
+      <p class="muted" style="margin:10px 0 0">Escolha sua foto e use seu PIN. No primeiro acesso, crie um PIN de 6 dígitos.</p>
+    </div></div>`}
     <div id="identityStep" ${sel?'hidden':''}><h2 style="margin-top:22px">Quem é você?</h2><div class="pick" id="pick">${(larica?APP_PEOPLE:PEOPLE).map(p=>`<button type="button" data-id="${p.id}" aria-pressed="false">${P[p.id]?av(p.id):`<span class="av">${esc(p.nick[0])}</span>`}<span>${esc(p.nick)}</span></button>`).join('')}</div>
     </div><div id="pinStep" ${sel?'':'hidden'}>${sel?`<button class="link" type="button" id="backIdentity">← Voltar</button><h2>${av(sel)} ${esc(first(sel))}</h2>`:''}
     ${sel==='nanu'?'<div id="pinRecovery" hidden><label class="f">Código de recuperação<input id="recoveryCode" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="256"></label><p class="muted">Use o código que você recebeu no privado.</p></div>':''}
@@ -900,21 +913,21 @@ function renderClub(){
  const {uid,me:who}=S;
  if(!uid)return;
  clubLoading=true;
- $('#root').innerHTML='<div class="app login"><p role="status">Abrindo a Larica…</p></div>';
- import('./larica.js?v=20261209d').then(({mountLarica})=>{
+ $('#root').innerHTML=laricaBoot('Abrindo…');
+ import('./larica.js?v=20261210a').then(({mountLarica})=>{
   if(S.uid!==uid||S.me!==who)return;
   clubScreen=mountLarica($('#root'),{who,uid,onLogout:backend.logout});
  }).catch(error=>{
   if(S.uid!==uid)return;
-  $('#root').innerHTML='<div class="app login"><p role="alert">Não foi possível abrir a Larica.</p><button type="button" class="btn" id="lcRetry">Tentar novamente</button></div>';
-  $('#lcRetry').onclick=renderClub;
+  $('#root').innerHTML=laricaBoot('Não foi possível abrir a Larica.',true);
+  $('#retry').onclick=renderClub;
   console.error(error);
  }).finally(()=>{clubLoading=false;if(S.uid!==uid)render();});
 }
 async function showArchiveProfile(){
  const {uid,me:who}=S;
  if(!uid||archiveProfile?.dialog.open)return;
- const {openProfile,laricaData}=await import('./larica.js?v=20261209d');
+ const {openProfile,laricaData}=await import('./larica.js?v=20261210a');
  if(S.uid===uid&&!archiveProfile?.dialog.open)archiveProfile=openProfile(laricaData(who,uid),who,backend.logout);
 }
 function render(){
@@ -922,7 +935,10 @@ function render(){
    backend.setView?.('larica');renderClub();return;
   }
   backend.setView?.(tab==='saldo'?'contas':tab);
-  if(!S.ready){$('#root').innerHTML=`<div class="app login">${loader()}<h2>Conectando ao congresso…</h2><p class="muted" role="status">${esc(S.error||'Carregando seus dados.')}</p>${S.error?'<button class="btn" id="retry" type="button">Tentar novamente</button>':''}</div>`;const retry=$('#retry');if(retry)retry.onclick=()=>location.reload();return;}
+  if(!S.ready){
+   $('#root').innerHTML=clubOn()?laricaBoot(S.error||'Conectando…',!!S.error):`<div class="app login">${loader()}<h2>Conectando ao congresso…</h2><p class="muted" role="status">${esc(S.error||'Carregando seus dados.')}</p>${S.error?'<button class="btn" id="retry" type="button">Tentar novamente</button>':''}</div>`;
+   const retry=$('#retry');if(retry)retry.onclick=()=>location.reload();return;
+  }
   if(!S.me || !P[S.me]){ viewLogin(); return; }
   const archived=clubOn()&&ARCHIVE_IDS.includes(S.me);
   if((archived||(finaleEnabled()&&S.reviewed))&&!farewellOwner){enterFarewell();return;}

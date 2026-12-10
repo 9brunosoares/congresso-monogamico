@@ -61,8 +61,10 @@ const {context} = require('./firebase-context.cjs');
     check('posição oculta em evento '+label,{relative:event+'/locations/caio',method:'get',mocks,allow:false});
     check('lista de locais bloqueada em evento '+label,{relative:event+'/locations/caio',method:'list',mocks,allow:false});
     check('posição não grava em evento '+label,{relative:event+'/locations/caio',data:{status:'smoking',x:0,y:0,updatedAt:now},mocks,allow:false});
-    check('mapa oculto em evento '+label,{relative:event+'/maps/floor',method:'get',mocks,allow:false});
+    check('leitura do mapa em evento '+label,{relative:event+'/maps/floor',method:'get',mocks,allow:label==='futuro'});
   }
+  check('só membro vinculado vê a prévia',{linked:false,relative:event+'/maps/floor',method:'get',mocks:[parentFor(pending)],allow:false});
+  check('prévia exige login',{who:null,relative:event+'/maps/floor',method:'get',mocks:[parentFor(pending)],allow:false});
   check('mapa abre no início exato',{relative:event+'/maps/floor',method:'get',mocks:[parent]});
   check('posição visível durante o evento',{relative:event+'/locations/caio',method:'get',mocks:[parent]});
   check('Igor prepara mapa antes',{who:'igor',relative:event+'/maps/floor',data:{image,updatedAt:now},mocks:[parentFor(pending)]});
