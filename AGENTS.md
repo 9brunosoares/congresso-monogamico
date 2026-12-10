@@ -16,6 +16,7 @@
 - No detalhe de eventos com mapa, membros da Larica podem ver a imagem antes do início. Presença no mapa e os status de localização continuam disponíveis só entre `start` e `end`, inclusive nas regras do Firestore. A edição da imagem continua com Igor. Front-end `20261210a`.
 
 ## Peguem suas latinhas na Larica
+- Em `20261210g`, cada jogo abre na área de conteúdo da aba Jogos com a navegação da Larica. Latinhas usa capa própria e telas de início, partida, resultado e ranking. Three só é carregado ao começar, a consulta do ranking só abre quando solicitada e ambos são encerrados na saída.
 - Jogos abre uma represa 3D independente com as malhas do caiaque, das latinhas e dos avatares da Chácara. Thiaga e Caio têm modelos padrão. O módulo e o Three são carregados só ao abrir/jogar. Rodadas de 30 s, combo de 1,5 s, chuva de latinhas nos últimos 5 s, controle de toque ou teclado.
 - O histórico de melhores marcas fica em `larica/club/canScores/{apelido}`. Cada membro pode melhorar somente a própria marca. A classificação da Larica é independente da placa e do placar do XVI.
 - Avatares da Larica usam o recorte original do cadastro para fotos antigas e centralizam fotos novas. A aba Racha Conta mostra apenas o racha da Larica.
@@ -24,7 +25,7 @@
 - Mapas são opcionais por evento (`withMap` e `end`), sem migração dos eventos antigos. Igor pode carregar o mapa antes. A confirmação de presença é independente da localização.
 - O mesmo PWA usa `data-larica="on"` para abrir a Larica aos 12 membros de `CLUB_IDS`. Ibrahim, Sadano e Felipe vão direto à despedida do XVII. O cadastro histórico de 13 pessoas em `roster.js` permanece separado para as experiências do XVI.
 - `larica/club` guarda agenda, confirmações, mapas de Igor, posições manuais, chat, racha e ranking. Acesso exige UID vinculado em `people`. Só quem já votou pode ler o agregado do ranking. Ao atualizar seu voto, a contribuição anterior é substituída atomicamente. Gastos e chat da Larica têm dados próprios.
-- Os logins de Thiaga e Caio exigem provisionamento prévio em Auth e vínculo de UID em `people`; não habilitar criação pública para esses dois nomes. Fotos e troca de PIN ficam em Meu perfil. Em Jogos, o catálogo em `larica.js` aponta para a publicação existente do Super Thiaga’s World.
+- Os logins de Thiaga e Caio exigem provisionamento prévio em Auth e vínculo de UID em `people`; não habilitar criação pública para esses dois nomes. Fotos e troca de PIN ficam em Meu perfil. `larica-games.js` incorpora a publicação existente do Super Thiaga’s World sob a navegação da Larica e adapta apenas a moldura e os controles visuais.
 
 ## Congresso XVI Wrapped (23/11/2026)
 - “Meu XVI Wrapped” apenas na tela preta de despedida do XVII, após a avaliação. Oito stories em tela cheia, com trilha instrumental original por síntese local, efeitos de revelação e início por gesto (com ou sem som). O avanço é automático, exceto em palpites, no card final ou com redução de movimento. Há controles de pausa e navegação manual. Todos os 13 têm lembrança e tempo de tela distintos. Diogo usa a foto de credencial na etapa de lembrança. O PNG final de 1080×1440 sai do mesmo canvas exibido.

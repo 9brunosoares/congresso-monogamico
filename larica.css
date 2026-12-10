@@ -153,29 +153,54 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-chat li button {font-size:12px;display:block;margin-top:6px}
 .lc-compose {position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;background:var(--lc-page);padding:8px 0}
 .lc-compose p {grid-column:1/-1}
-.lc-game {text-decoration:none;background:var(--lc-purple);color:#fff9eb;border-radius:14px;padding:20px;display:grid;gap:12px}
+.lc-page .lc-game {text-align:left;background:var(--lc-purple);color:#fff9eb;border:0;border-radius:14px;padding:20px;display:grid;gap:12px}
 .lc-game strong {font:800 32px/1 'Bricolage Grotesque',sans-serif}
 .lc-game-emblem {font-size:53px;line-height:1;color:var(--lc-yellow)}
 .lc-game>span:last-child {color:var(--lc-yellow);font-weight:800}
 .lc-games {display:grid;gap:12px}
-.lc-page .lc-can-game {display:grid;text-align:left;background:#155d60;color:#fff8e4;padding:20px;border:0;border-radius:14px}
+.lc-page .lc-can-game {background:#155d60}
 .lc-can-icon {display:block;width:32px;height:49px;margin:4px 0 4px 12px;background:linear-gradient(#ddecdf 0 11%,#e65f43 11% 43%,#fff0a8 43% 63%,#e65f43 63% 92%,#c8d9cc 92%);border-radius:6px;transform:rotate(-15deg);box-shadow:4px 4px #0d4245}
-.latinhas-dialog {padding:12px;display:flex;flex-direction:column}
-.latinhas-dialog:not([open]),.latinhas-dialog [hidden] {display:none!important}
-.latinhas-dialog>header {align-items:center;margin-bottom:8px}
-.latinhas-dialog>header h2 {font-size:17px;letter-spacing:-.01em;margin:0}
-.latinhas-cover {background:#155d60;color:#fff5cd;border-radius:12px;padding:15px 18px 20px}
-.latinhas-cover span {font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.12em}
-.latinhas-dialog .latinhas-cover h3 {font:800 clamp(34px,11vw,57px)/.9 'Bricolage Grotesque',sans-serif;letter-spacing:-.065em;margin:7px 0 0}
+.lc-scroll:has(.lc-playroom) {display:flex;flex-direction:column}
+.lc-scroll:has(.lc-playroom)>.lc-top {width:100%;flex:none}
+.lc-main:has(.lc-playroom) {width:100%;max-width:860px;flex:1;display:flex;flex-direction:column;padding-block:4px 0}
+.lc-main:has(.lc-playroom)>div,.lc-playroom,.lc-latinhas-room,.lc-super-room {display:flex;flex:1;flex-direction:column;min-width:0}
+.lc-page .lc-game-nav button {border:0;background:transparent;padding-inline:0;color:var(--lc-purple)}
+.lc-latinhas-room .latinhas-home {display:flex;flex:1;min-height:min(420px,66dvh);background:#105658}
+.latinhas-cover {
+  display:flex;flex:1;flex-direction:column;justify-content:end;color:#fff8e4;
+  padding:clamp(18px,5vw,40px);background:
+    linear-gradient(180deg,transparent 15%,#07333730 40%,#0b3438ed 72%,#102a33),
+    url("assets/larica/latinhas-cover.webp") center 43%/cover;
+}
+.lc-latinhas-room .latinhas-cover h2 {font-size:clamp(39px,11vw,72px);line-height:.9;letter-spacing:-.06em;margin:0 0 8px}
+.latinhas-cover p {max-width:32ch;color:#e8f4e9}
+.latinhas-actions {display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.latinhas-actions button {flex:1 1 115px;max-width:210px}
+.lc-page .latinhas-actions .lc-primary {color:var(--lc-ink)}
+.lc-page .latinhas-secondary {border-color:#e4efed85;color:#fffdf4;background:#102a33dc}
+.lc-page .latinhas-cover [role=status] {color:#ffec93}
+.latinhas-rank,.latinhas-end {padding:22px 4px}
 .latinhas-scores li:first-child {background:#ffed8a}
+.latinhas-play {flex:1;display:flex;flex-direction:column}
 .latinhas-hud {display:flex;justify-content:space-between;background:#20152a;color:#fff3ce;border-radius:10px 10px 0 0;padding:9px 13px;font-variant-numeric:tabular-nums}
 .latinhas-urgent {color:#ff9679}
-.latinhas-stage {position:relative;height:min(62dvh,620px);min-height:220px;overflow:hidden;background:#378fa4;border-radius:0 0 10px 10px}
+.latinhas-stage {position:relative;flex:1;min-height:min(360px,57dvh);overflow:hidden;background:#378fa4;border-radius:0 0 10px 10px}
+.latinhas-stage:focus-visible {outline:3px solid #7143a9;outline-offset:2px}
 .latinhas-stage canvas {display:block;width:100%;height:100%}
 .latinhas-rain {position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#ffe354;color:#20152a;border-radius:10px;padding:5px 10px;font-weight:800;white-space:nowrap;pointer-events:none}
 .latinhas-direction {position:absolute;translate:-50% -50%;font-size:24px;line-height:1;color:#fff185;text-shadow:0 1px 4px #163d42;pointer-events:none}
 .latinhas-stick {position:absolute;bottom:14px;left:50%;translate:-50% 0;width:100px;aspect-ratio:1;border-radius:50%;border:2px solid #fff7d6;background:#20152a80;display:grid;place-items:center;touch-action:none;user-select:none}
 .latinhas-stick i {width:38px;height:38px;border-radius:50%;background:#ffe354;display:block;pointer-events:none}
-.latinhas-dialog .latinhas-controls {font-size:13px}
+.latinhas-play .latinhas-controls {font-size:13px}
 .latinhas-end>strong {display:block;font:800 46px/1 'Bricolage Grotesque',sans-serif;color:#532c79}
+.lc-super-room {background:var(--lc-ink);color:#f7ecff}
+.lc-super-stage {display:flex;flex:1;min-height:min(108vw,430px)}
+.lc-super-stage iframe {display:block;width:100%;border:0;background:var(--lc-ink)}
+.lc-super-room [role=status] {padding-inline:14px;color:#ffec93}
+.lc-super-room [data-reload-game] {align-self:start;margin:0 14px 14px;color:var(--lc-ink)}
+@media(orientation:landscape) and (max-height:500px) {
+  .lc-scroll:has(.lc-playroom)>.lc-top {padding-block:5px 8px}
+  .lc-scroll:has(.lc-playroom) .lc-brand h1 {font-size:32px}
+  .lc-super-stage,.latinhas-stage {min-height:132px}
+}
 .lc-archive-profile {margin-top:12px;min-height:44px;color:#efefef;background:transparent;border:1px solid #644238;border-radius:8px;padding:8px 13px;cursor:pointer}
