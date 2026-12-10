@@ -26,7 +26,7 @@
 }
 html[data-larica="on"] .lc-page, .lc-dialog {color-scheme:light;color:var(--lc-ink);font:16px/1.5 Figtree,system-ui,sans-serif}
 html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
-.lc-page {height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--lc-page)}
+.lc-page {position:relative;top:var(--lc-visible-top,0px);height:100vh;height:var(--lc-visible-height,100dvh);display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--lc-page)}
 .lc-scroll {min-width:0;overflow-y:auto;overscroll-behavior-y:contain;padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
 .lc-top,.lc-main,.lc-scroll>[data-shell-status] {max-width:620px;margin-inline:auto}
 .lc-top {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 0 20px;border-bottom:2px solid var(--lc-ink)}
@@ -110,7 +110,8 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-event b,.lc-event>span:not([aria-hidden]) {overflow-wrap:anywhere}
 .lc-dialog {width:min(540px,calc(100% - 24px));max-height:93dvh;border:1px solid var(--lc-ink);border-radius:17px;background:var(--lc-page);padding:18px;overscroll-behavior:contain}
 .lc-dialog::backdrop {background:#1c1127aa}
-.lc-dialog>header {display:flex;gap:8px;align-items:start;justify-content:space-between;margin-bottom:12px}
+.lc-dialog>header {position:sticky;top:0;z-index:1;display:flex;gap:8px;align-items:start;justify-content:space-between;margin-bottom:12px;background:var(--lc-page)}
+.lc-dialog>header h2 {overflow-wrap:anywhere}
 .lc-dialog>header button {min-width:44px}
 .lc-dialog details {margin:16px 0}
 .lc-dialog summary,.lc-page summary {cursor:pointer;font-weight:700}

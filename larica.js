@@ -28,7 +28,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
     </div>
     <nav class="lc-nav" aria-label="Seções da Larica">${navigation.map(([id,label])=>`<button type="button" data-lc-nav="${id}">${label}</button>`).join('')}</nav>
     </div>`;
-  const main=root.querySelector('.lc-main'),profile=root.querySelector('[data-profile]');
+  const page=root.querySelector('.lc-page'),main=root.querySelector('.lc-main'),profile=root.querySelector('[data-profile]');
   const scroller=root.querySelector('.lc-scroll');
   function attach(view) {
     dialogs.add(view);
@@ -103,5 +103,24 @@ export function mountLarica(root,{who,uid,onLogout}) {
   });
   profile.onclick=()=>attach(openProfile(api,who,onLogout));
   activate('home');
-  return {close(){releaseView();stopPhotos();for(const view of dialogs)view.close();root.replaceChildren();}};
+  const viewport=window.visualViewport;
+  function fitViewport() {
+    // The keyboard can shrink what the user sees without resizing the CSS viewport.
+    // Leave the CSS fallback in control during pinch zoom.
+    const useViewport=viewport&&viewport.height>0&&Math.abs(viewport.scale-1)<.01;
+    page.style.setProperty('--lc-visible-height',useViewport?`${viewport.height}px`:'');
+    page.style.setProperty('--lc-visible-top',useViewport?`${viewport.pageTop}px`:'');
+  }
+  viewport?.addEventListener('resize',fitViewport);
+  viewport?.addEventListener('scroll',fitViewport);
+  window.addEventListener('pageshow',fitViewport);
+  document.addEventListener('visibilitychange',fitViewport);
+  fitViewport();
+  return {close(){
+    viewport?.removeEventListener('resize',fitViewport);
+    viewport?.removeEventListener('scroll',fitViewport);
+    window.removeEventListener('pageshow',fitViewport);
+    document.removeEventListener('visibilitychange',fitViewport);
+    releaseView();stopPhotos();for(const view of dialogs)view.close();root.replaceChildren();
+  }};
 }
