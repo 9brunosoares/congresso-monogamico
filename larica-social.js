@@ -1,11 +1,11 @@
 import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209b';
 import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209b';
-import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210h';
+import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
 
 export function chatView(container,api,scroller,who,attach) {
   container.innerHTML=`<h2>Chat anônimo</h2><button type="button" data-older hidden>Ver mensagens anteriores</button>
     <ol class="lc-chat"></ol><div data-chat-polls></div><div class="lc-actions">
-    <button type="button" data-new-poll>Abrir votação</button><button type="button" data-fariam>Fariam?</button></div>
+    <button type="button" data-new-poll>Abrir votação</button></div>
     <form class="lc-compose"><input name="message" aria-label="Mensagem anônima" autocomplete="off" required maxlength="280" placeholder="Manda a boa…">
     <button class="lc-primary" type="submit">Enviar</button><p role="status"></p></form>`;
   const list=container.querySelector('ol'), form=container.querySelector('form'), status=form.querySelector('[role=status]');
@@ -14,7 +14,6 @@ export function chatView(container,api,scroller,who,attach) {
   let head=[], archive=new Map(), owned=new Set(), cursor, more=false, closed=false, polls=[];
   const report=error=>showError(status,error);
   container.querySelector('[data-new-poll]').onclick=()=>newPoll(api,'chat',attach);
-  container.querySelector('[data-fariam]').onclick=()=>newPoll(api,'chat',attach,true);
   pollsSlot.onclick=event=>{
     const id=event.target.closest('[data-poll]')?.dataset.poll;
     const row=polls.find(poll=>poll.id===id);

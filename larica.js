@@ -1,8 +1,8 @@
 import {laricaData} from './larica-data.js?v=20261210h';
-import {plannerView} from './larica-agenda.js?v=20261210h';
+import {plannerView} from './larica-agenda.js?v=20261210i';
 import {financeView} from './larica-finance.js?v=20261209b';
-import {chatView,rankingView} from './larica-social.js?v=20261210h';
-import {gamesView} from './larica-games.js?v=20261210h';
+import {chatView,rankingView} from './larica-social.js?v=20261210i';
+import {gamesView} from './larica-games.js?v=20261210i';
 import {foundView} from './larica-found.js?v=20261210h';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
 

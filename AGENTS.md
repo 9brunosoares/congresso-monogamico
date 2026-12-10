@@ -1,5 +1,8 @@
 # XVI Congresso Monogâmico — passagem de bastão
 
+## Jogos e Chat da Larica (10/12/2026)
+- Front-end `20261210i`: retirada do atalho **Fariam?** e do Super Trunfo. O card do Super Thiaga’s World usa um recorte CSS da capa original que enquadra a Thiaga batendo no bloquinho.
+
 ## Agenda, votações e Achados e Perdidos da Larica (10/12/2026)
 - **Ver quem anima** cria uma votação antes de marcar o rolê. Quem propôs pode transformar a votação em evento uma única vez. O app grava o evento e encerra a votação na mesma operação. Eventos podem ter até seis etapas com presença individual por etapa, além do modelo de presença simples para eventos legados.
 - Chat anônimo oferece **Abrir votação** e o atalho editável **Fariam?**. As enquetes guardam contagens e um comprovante privado por conta para evitar votos repetidos. O chat não publica o autor da enquete. Os resultados aparecem no diálogo após votar e as votações recentes ficam no chat.

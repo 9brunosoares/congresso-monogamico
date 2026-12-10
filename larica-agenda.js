@@ -2,8 +2,8 @@ import {esc, name, picture, eventTime, showError, action, formAction, panel, fil
 import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
 import {normalizeHttpsLink} from './official-links.js?v=20261209d';
 import {calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDay,monthMarkup} from './larica-calendar.js?v=20261210b';
-import {homeMarkup} from './larica-home.js?v=20261210h';
-import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210h';
+import {homeMarkup} from './larica-home.js?v=20261210i';
+import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
 import {openFound} from './larica-found.js?v=20261210h';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};

@@ -107,7 +107,6 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-stage-rsvp {margin-bottom:16px}
 [data-chat-polls]:not(:empty) {margin-bottom:14px}
 [data-chat-polls] summary,.lc-found-history summary {cursor:pointer;color:var(--lc-purple);font-weight:700}
-.lc-trunfo-frame {display:block;width:100%;height:clamp(350px,62dvh,740px);border:0;border-radius:12px;background:#20152a}
 .lc-calendar {padding:12px 8px 8px;border:1px solid #ccb9cf;border-radius:16px;background:#fff9ee;margin-top:14px}
 .lc-calendar-nav {display:grid;grid-template-columns:44px 1fr 44px;justify-items:center;align-items:center;padding:0 2px}
 .lc-calendar-nav [data-month] {width:44px;font-size:25px;padding:0;color:var(--lc-purple)}
@@ -172,9 +171,14 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-compose {position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;background:var(--lc-page);padding:8px 0}
 .lc-compose p {grid-column:1/-1}
 .lc-page .lc-game {text-align:left;background:var(--lc-purple);color:#fff9eb;border:0;border-radius:14px;padding:20px;display:grid;gap:12px}
-.lc-page .lc-trunfo-game {background:#24493e}
 .lc-game strong {font:800 32px/1 'Bricolage Grotesque',sans-serif}
-.lc-game-emblem {font-size:53px;line-height:1;color:var(--lc-yellow)}
+.lc-page .lc-super-game {grid-template-columns:76px minmax(0,1fr);gap:8px 15px}
+.lc-thiaga-icon {
+  grid-row:span 2;width:76px;height:116px;border-radius:9px;
+  background:#279de3 url("assets/larica/super-thiaga-cover.jpg") no-repeat 6% 63% / 350% auto;
+}
+.lc-super-game strong {align-self:end}
+.lc-super-game>span:last-child {align-self:start}
 .lc-game>span:last-child {color:var(--lc-yellow);font-weight:800}
 .lc-games {display:grid;gap:12px}
 .lc-page .lc-can-game {background:#155d60}

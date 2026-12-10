@@ -2,13 +2,12 @@ import {action,esc,formAction,panel,showError} from './larica-ui.js?v=20261209b'
 
 const letters=['a','b','c','d','e','f'];
 
-export function newPoll(api,scope,attach,fariam=false) {
+export function newPoll(api,scope,attach) {
   const agenda=scope==='agenda';
-  const defaults=fariam?['Sim','Não']:[];
-  const view=attach(panel(agenda?'Ver quem anima':fariam?'Fariam?':'Abrir votação',`<form class="lc-form">
-    <label>Pergunta<input name="question" maxlength="160" required value="${fariam?'Fariam?':''}" placeholder="${agenda?'Boliche: que dia preferes?':''}"></label>
+  const view=attach(panel(agenda?'Ver quem anima':'Abrir votação',`<form class="lc-form">
+    <label>Pergunta<input name="question" maxlength="160" required placeholder="${agenda?'Boliche: que dia preferes?':''}"></label>
     ${letters.map((_,index)=>`<label>Opção ${index+1}${index>1?' (opcional)':''}
-      <input name="choice" maxlength="80" ${index<2?'required':''} value="${defaults[index]||''}"></label>`).join('')}
+      <input name="choice" maxlength="80" ${index<2?'required':''}></label>`).join('')}
     <button class="lc-primary" type="submit">Publicar votação</button><p role="status"></p></form>`));
   formAction(view.dialog.querySelector('form'),async fields=>{
     const question=fields.get('question').trim();

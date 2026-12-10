@@ -1,5 +1,5 @@
 import {esc,eventTime} from './larica-ui.js?v=20261209b';
-import {pollCard} from './larica-polls.js?v=20261210h';
+import {pollCard} from './larica-polls.js?v=20261210i';
 import {foundCard} from './larica-found.js?v=20261210h';
 
 const ticketDay = new Intl.DateTimeFormat('pt-BR',{day:'2-digit',timeZone:'America/Sao_Paulo'});
