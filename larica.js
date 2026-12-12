@@ -4,7 +4,7 @@ import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261210k';
 import {gamesView} from './larica-games.js?v=20261210o';
 import {foundView} from './larica-found.js?v=20261210q';
-import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261210n';
+import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261211a';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
 
 export {openProfile};
@@ -95,7 +95,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
   });
   profile.onclick=()=>attach(openProfile(api,who,onLogout));
   activate('home');
-  const stopQuiz=mountDailyQuiz(api,uid,attach);
+  const stopQuiz=mountDailyQuiz(api,uid,attach,{who});
   const viewport=window.visualViewport;
   function fitViewport() {
     // The keyboard can shrink what the user sees without resizing the CSS viewport.

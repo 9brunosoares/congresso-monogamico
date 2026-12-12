@@ -1,10 +1,11 @@
 import {action,esc,panel} from './larica-ui.js?v=20261209b';
 
 const launchDay=Date.parse('2026-12-10T00:00:00Z')/86_400_000;
+const luanRetryDay=Date.parse('2026-12-11T00:00:00Z')/86_400_000;
 const duration=10;
 const dayInSaoPaulo=()=>Math.floor((Date.now()-10_800_000)/86_400_000);
 
-export function mountDailyQuiz(api,uid,attach,startDay=launchDay) {
+export function mountDailyQuiz(api,uid,attach,{startDay=launchDay,who}={}) {
   let closed=false,checkedDay,activeView;
 
   async function checkDay() {
@@ -14,7 +15,8 @@ export function mountDailyQuiz(api,uid,attach,startDay=launchDay) {
     activeView?.close();
     if(day<startDay||day>=startDay+duration)return;
     const key=`larica-quiz-seen-${uid}`;
-    try{if(localStorage.getItem(key)===String(day))return;}catch{}
+    const seenKey=who==='luan'&&day===luanRetryDay?`${key}-retry`:key;
+    try{if(localStorage.getItem(seenKey)===String(day))return;}catch{}
     let data;
     try{data=await api.dailyQuestion(day);}
     catch{checkedDay=undefined;return;}
@@ -28,7 +30,10 @@ export function mountDailyQuiz(api,uid,attach,startDay=launchDay) {
         `<button type="button" data-question-choice="${index}">${esc(label)}</button>`).join('')}</div>
       <p role="status" class="lc-question-status"></p>`));
     activeView=view;
-    try{localStorage.setItem(key,String(day));}catch{}
+    try{
+      localStorage.setItem(seenKey,String(day));
+      if(seenKey!==key)localStorage.setItem(key,String(day));
+    }catch{}
     const choices=view.dialog.querySelector('.lc-question-choices');
     const status=view.dialog.querySelector('[role=status]');
     let timer;
