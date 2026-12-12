@@ -20,7 +20,7 @@ export function homeMarkup(events,now,eventCard,proposal) {
       ${first?`<p class="lc-ticket-time">${esc(first.allDay?allDayLabel(first):running?'Até '+eventTime.format(first.end):eventTime.format(first.start))}</p>
       ${first.place?`<p class="lc-ticket-place">${esc(first.place)}</p>`:''}`:''}
       <div class="lc-ticket-actions">
-        ${first?`<button class="lc-primary" type="button" data-event="${esc(first.id)}">Ver evento</button>`:'<button class="lc-primary" type="button" data-add>Marcar um rolê</button><button class="lc-ticket-link" type="button" data-new-proposal>Ver quem anima</button>'}
+        ${first?`<button class="lc-primary lc-ticket-event" type="button" data-event="${esc(first.id)}" aria-label="Ver evento: ${esc(first.title)}">Ver evento</button>`:'<button class="lc-primary" type="button" data-add>Marcar um rolê</button><button class="lc-ticket-link" type="button" data-new-proposal>Ver quem anima</button>'}
         <button class="lc-ticket-link" type="button" data-open-section="agenda">Abrir agenda <span aria-hidden="true">↗</span></button>
       </div>
     </div>

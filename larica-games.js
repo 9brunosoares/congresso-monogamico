@@ -55,14 +55,16 @@ function mountThiaga(container) {
 export function gamesView(container,api,who,scroller) {
   container.innerHTML=`<h2>Jogos</h2><div class="lc-games">
     <button class="lc-game lc-super-game" type="button" data-game="thiaga">
-      <span class="lc-thiaga-icon" aria-hidden="true"></span><strong>Super Thiaga’s World</strong><span>Jogar <span aria-hidden="true">→</span></span>
+      <span class="lc-game-art lc-thiaga-icon" aria-hidden="true"></span>
+      <span class="lc-game-label"><strong>Super Thiaga’s World</strong><small>Jogar <span aria-hidden="true">→</span></small></span>
     </button>
     <button class="lc-game lc-can-game" type="button" data-game="latinhas">
-      <span class="lc-can-icon" aria-hidden="true"></span><strong>Peguem suas latinhas!</strong><span>Jogar <span aria-hidden="true">→</span></span>
+      <span class="lc-game-art lc-can-icon" aria-hidden="true"></span>
+      <span class="lc-game-label"><strong>Peguem suas latinhas!</strong><small>Jogar <span aria-hidden="true">→</span></small></span>
     </button>
     <a class="lc-game lc-decola-game" href="https://decola.io/" target="_blank" rel="noopener noreferrer" aria-label="Decola, jogar em outra aba">
-      <span class="lc-decola-icon" aria-hidden="true"><span></span></span>
-      <strong>Decola</strong><small>Jogo diário de palavras</small><span>Jogar <span aria-hidden="true">↗</span></span>
+      <span class="lc-game-art lc-decola-icon" aria-hidden="true"><span></span></span>
+      <span class="lc-game-label"><strong>Decola</strong><small>Jogar <span aria-hidden="true">↗</span></small></span>
     </a>
     </div><p role="status"></p>`;
   let stopGame,closed=false,opening=false;
