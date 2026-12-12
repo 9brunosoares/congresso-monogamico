@@ -135,9 +135,19 @@ export function laricaData(who, uid) {
     map(id,next,error) { return watch(ref('events',id,'maps','floor'),snap=>next(snap.data()),error); },
     saveMap(id,image) { online(); return setDoc(ref('events',id,'maps','floor'),{image,updatedAt:serverTimestamp()}); },
     locations(id,next,error) { return watch(list('events',id,'locations'),snap=>next(records(snap)),error); },
-    setLocation(id,status,point={x:0,y:0}) {
+    async locationPhoto(id,person,updatedAt) {
+      user();
+      const photo=(await getDocFromServer(ref('events',id,'locationPhotos',person))).data();
+      return photo?.updatedAt.isEqual(updatedAt)?photo.image:undefined;
+    },
+    setLocation(id,status,point={x:0,y:0},image) {
       online();
-      return setDoc(ref('events',id,'locations',who),{status,...point,updatedAt:serverTimestamp()});
+      const position=ref('events',id,'locations',who),data={status,...point,updatedAt:serverTimestamp()};
+      if(!image)return setDoc(position,data);
+      const batch=writeBatch(db);
+      batch.set(position,{...data,hasPhoto:true});
+      batch.set(ref('events',id,'locationPhotos',who),{image,updatedAt:serverTimestamp()});
+      return batch.commit();
     },
     chat(next,error) {
       return watch(chatQuery(), snap=>next(records(snap),snap.docs.at(-1),snap.size===40),error);

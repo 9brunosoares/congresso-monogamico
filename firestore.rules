@@ -1048,6 +1048,9 @@ service cloud.firestore {
     allow create, update: if (isClubMember() || isMember()) && id == personId() && image(request.resource.data);
    }
    function eventPath(id) { return /databases/$(database)/documents/larica/club/events/$(id); }
+   function floorPath(id) { return /databases/$(database)/documents/larica/club/events/$(id)/maps/floor; }
+   function locationPath(id,person) { return /databases/$(database)/documents/larica/club/events/$(id)/locations/$(person); }
+   function locationPhotoPath(id,person) { return /databases/$(database)/documents/larica/club/events/$(id)/locationPhotos/$(person); }
    function activeEvent(id) { return get(eventPath(id)).data.cancelled == false; }
    function eventHasMap(d) {
     return d.get('withMap',false) == true && d.get('end',0) is int && d.end > d.start;
@@ -1101,7 +1104,17 @@ service cloud.firestore {
     match /locations/{person} {
      allow read: if isClubMember() && liveEvent(get(eventPath(id)).data);
      allow create, update: if isClubMember() && person == personId() && liveEvent(get(eventPath(id)).data)
-      && validLocation(request.resource.data,id);
+      && validLocation(request.resource.data,id,person);
+    }
+    match /locationPhotos/{person} {
+     allow get: if isClubMember() && liveEvent(get(eventPath(id)).data)
+      && linkedLocationPhoto(get(locationPath(id,person)).data,resource.data)
+      && resource.data.updatedAt.toMillis() >= get(eventPath(id)).data.start
+      && resource.data.updatedAt >= get(floorPath(id)).data.updatedAt
+      && request.time < resource.data.updatedAt + duration.value(4,'h');
+     allow create, update: if isClubMember() && person == personId() && liveEvent(get(eventPath(id)).data)
+      && image(request.resource.data)
+      && linkedLocationPhoto(getAfter(locationPath(id,person)).data,request.resource.data);
     }
    }
    function validLabels(labels) {
@@ -1206,11 +1219,16 @@ service cloud.firestore {
       && getAfter(foundPath(id)).data.hasPhoto == true;
     }
    }
-   function validLocation(d,event) {
-    return only(d,['status','x','y','updatedAt']) && stamp(d)
+   function linkedLocationPhoto(position,photo) {
+    return position.status == 'map' && position.get('hasPhoto',false) == true && position.updatedAt == photo.updatedAt;
+   }
+   function validLocation(d,event,person) {
+    return d.keys().hasAll(['status','x','y','updatedAt'])
+     && d.keys().hasOnly(['status','x','y','updatedAt','hasPhoto']) && stamp(d)
      && d.x is number && d.y is number && d.x >= 0 && d.x <= 1 && d.y >= 0 && d.y <= 1
-     && (d.status == 'map' ? exists(/databases/$(database)/documents/larica/club/events/$(event)/maps/floor)
-         : d.status in ['smoking','gone'] && d.x == 0 && d.y == 0);
+     && (!('hasPhoto' in d) || (d.status == 'map' && d.hasPhoto == true
+         && getAfter(locationPhotoPath(event,person)).data.updatedAt == request.time))
+     && (d.status == 'map' ? exists(floorPath(event)) : d.status in ['smoking','gone'] && d.x == 0 && d.y == 0);
    }
    function messagePath(id) { return /databases/$(database)/documents/larica/club/messages/$(id); }
    function receipt(uid,id) { return /databases/$(database)/documents/larica/club/chatReceipts/$(uid)/owned/$(id); }

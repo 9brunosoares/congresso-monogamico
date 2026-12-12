@@ -226,6 +226,11 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-dialog .lc-floor {position:relative;width:100%;display:block;padding:0;overflow:hidden;border:0;margin:10px 0;background:transparent}
 .lc-floor img {display:block;width:100%;height:auto;border-radius:9px}
 .lc-pin {position:absolute;translate:-50% -100%;padding:2px 5px;border-radius:6px;background:var(--lc-yellow);color:var(--lc-ink);border:1px solid var(--lc-ink);font-size:11px;pointer-events:none}
+.lc-pin-draft {width:14px;height:14px;border:2px solid white;border-radius:50%;padding:0;translate:-50% -50%;box-shadow:0 0 0 2px var(--lc-ink)}
+.lc-location-preview {display:block;width:100%;max-height:32dvh;object-fit:contain;border-radius:9px}
+.lc-location-preview[hidden] {display:none}
+.lc-location-picture {display:block;width:100%;max-height:60dvh;object-fit:contain;border-radius:9px}
+.lc-location-name small {font-weight:400}
 .lc-actions button[aria-pressed=true] {background:var(--lc-yellow)}
 .lc-note {white-space:pre-wrap;overflow-wrap:anywhere}
 .lc-event-url {display:inline-block;margin:4px 0 14px;padding:8px 12px;min-height:44px;border:1px solid var(--lc-line);border-radius:10px;background:#fff9eb;color:var(--lc-purple);font-weight:750;text-decoration:none}

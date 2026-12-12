@@ -56,11 +56,40 @@ const {context} = require('./firebase-context.cjs');
   check('posição fora do mapa',{relative:event+'/locations/caio',data:{status:'map',x:1.5,y:0,updatedAt:now},mocks:[parent],allow:false});
   const pending={...active,start:active.start+1};
   const ended={...active,start:active.start-3600000,end:active.start};
+  const positionPath=event+'/locations/caio',positionPhotoPath=event+'/locationPhotos/caio';
+  const position={status:'map',x:.42,y:.13,updatedAt:now,hasPhoto:true},reference={image,updatedAt:now};
+  const floorExists=mock('exists',club+event+'/maps/floor',true);
+  const positionAfter=mock('getAfter',club+positionPath,{data:position});
+  const photoAfter=mock('getAfter',club+positionPhotoPath,{data:reference});
+  const floorMock=(updatedAt=now)=>mock('get',club+event+'/maps/floor',{data:{image,updatedAt}});
+  const readMocks=(data=position,map=floorMock())=>[parent,mock('get',club+positionPath,{data}),map];
+  check('posição com foto no mesmo lote',{relative:positionPath,data:position,mocks:[parent,floorExists,photoAfter]});
+  check('posição não aponta para foto anterior',{relative:positionPath,data:position,mocks:[parent,floorExists,
+    mock('getAfter',club+positionPhotoPath,{data:{...reference,updatedAt:prior}})],allow:false});
+  check('saída não pode ter foto',{relative:positionPath,data:{...position,status:'gone',x:0,y:0},mocks:[parent,photoAfter],allow:false});
+  check('foto vinculada a posição própria',{relative:positionPhotoPath,data:reference,mocks:[parent,positionAfter]});
+  check('foto pode ser substituída ao mover o marcador',{relative:positionPhotoPath,method:'update',before:{...reference,updatedAt:prior},data:reference,mocks:[parent,positionAfter]});
+  check('foto sem posição correspondente é recusada',{relative:positionPhotoPath,data:reference,mocks:[parent,
+    mock('getAfter',club+positionPath,{data:{...position,updatedAt:prior}})],allow:false});
+  check('foto de posição de terceiro é recusada',{who:'thiaga',relative:positionPhotoPath,data:reference,mocks:[parent,positionAfter],allow:false});
+  check('foto de posição exige JPEG',{relative:positionPhotoPath,data:{...reference,image:'https://example.com/photo.jpg'},mocks:[parent,positionAfter],allow:false});
+  check('foto da posição visível a outro membro',{who:'thiaga',relative:positionPhotoPath,method:'get',before:reference,mocks:readMocks()});
+  check('foto da posição não pode ser listada',{relative:event+'/locationPhotos',method:'list',mocks:readMocks(),allow:false});
+  check('foto da posição fica dentro do clube',{who:'sadano',relative:positionPhotoPath,method:'get',before:reference,mocks:readMocks(),allow:false});
+  check('foto antiga some ao trocar posição sem foto',{relative:positionPhotoPath,method:'get',before:reference,mocks:readMocks({...position,hasPhoto:false}),allow:false});
+  check('foto fica oculta ao trocar a planta',{relative:positionPhotoPath,method:'get',before:reference,mocks:readMocks(position,floorMock('2026-12-09T23:00:01.000Z')),allow:false});
+  const beforeStart='2026-12-09T22:59:00.000Z';
+  check('foto anterior ao novo horário não reaparece',{relative:positionPhotoPath,method:'get',before:{...reference,updatedAt:beforeStart},
+    mocks:readMocks({...position,updatedAt:beforeStart},floorMock(beforeStart)),allow:false});
+  const expiredMocks=[parentFor({...active,start:Date.parse(prior)}),mock('get',club+positionPath,{data:{...position,updatedAt:prior}}),floorMock(prior)];
+  check('foto expira com a posição',{relative:positionPhotoPath,method:'get',before:{...reference,updatedAt:prior},mocks:expiredMocks,allow:false});
   for(const [label,data] of [['futuro',pending],['encerrado',ended],['cancelado',{...active,cancelled:true}],['legado',eventData],['sem mapa',{...eventData,withMap:false,end:null}]]){
     const mocks=[parentFor(data)];
     check('posição oculta em evento '+label,{relative:event+'/locations/caio',method:'get',mocks,allow:false});
     check('lista de locais bloqueada em evento '+label,{relative:event+'/locations/caio',method:'list',mocks,allow:false});
     check('posição não grava em evento '+label,{relative:event+'/locations/caio',data:{status:'smoking',x:0,y:0,updatedAt:now},mocks,allow:false});
+    check('foto oculta em evento '+label,{relative:positionPhotoPath,method:'get',before:reference,mocks,allow:false});
+    check('foto não grava em evento '+label,{relative:positionPhotoPath,data:reference,mocks:[...mocks,positionAfter],allow:false});
     check('leitura do mapa em evento '+label,{relative:event+'/maps/floor',method:'get',mocks,allow:label==='futuro'});
   }
   check('só membro vinculado vê a prévia',{linked:false,relative:event+'/maps/floor',method:'get',mocks:[parentFor(pending)],allow:false});

@@ -1,5 +1,5 @@
-import {laricaData} from './larica-data.js?v=20261210p';
-import {plannerView} from './larica-agenda.js?v=20261212a';
+import {laricaData} from './larica-data.js?v=20261212b';
+import {plannerView} from './larica-agenda.js?v=20261212b';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261210k';
 import {gamesView} from './larica-games.js?v=20261212a';

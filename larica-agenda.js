@@ -259,6 +259,61 @@ export function plannerView(container,api,who,photos,attach,section) {
   return ()=>{stop();stopProposals();stopSummary?.();clearInterval(clock);container.removeEventListener('click',onClick);};
 }
 
+function locationForm(save) {
+  const view=panel('Marcar minha posição',`<form class="lc-form">
+    <div class="lc-actions">
+      <button type="button" data-pick-photo="camera">Tirar foto</button>
+      <button type="button" data-pick-photo="gallery">Escolher da galeria</button>
+    </div>
+    <input type="file" accept="image/*" capture="environment" name="camera" hidden>
+    <input type="file" accept="image/*" name="gallery" hidden>
+    <img class="lc-location-preview" alt="Sua foto de referência" hidden>
+    <button type="button" data-remove-photo hidden>Remover foto</button>
+    <button type="submit" class="lc-primary">Marcar posição</button>
+    <p role="status"></p>
+  </form>`);
+  const form=view.dialog.querySelector('form'),preview=form.querySelector('img');
+  const remove=form.querySelector('[data-remove-photo]'),submit=form.querySelector('[type=submit]');
+  const status=form.querySelector('[role=status]');
+  const choices=form.querySelectorAll('[data-pick-photo]');
+  let photo;
+  function showPhoto(image) {
+    photo=image;
+    if(image)preview.src=image;
+    else preview.removeAttribute('src');
+    preview.hidden=remove.hidden=!image;
+  }
+  for(const button of choices) {
+    const input=form.elements[button.dataset.pickPhoto];
+    button.onclick=()=>input.click();
+    input.onchange=async()=>{
+      const file=input.files[0];
+      input.value='';
+      if(!file)return;
+      submit.disabled=remove.disabled=true;
+      for(const choice of choices)choice.disabled=true;
+      status.textContent='';
+      try { showPhoto(await prepareReportPhoto(file)); }
+      catch(error) { showError(status,error); }
+      finally {
+        submit.disabled=remove.disabled=false;
+        for(const choice of choices)choice.disabled=false;
+      }
+    };
+  }
+  remove.onclick=()=>{showPhoto();status.textContent='';};
+  formAction(form,async()=>{
+    for(const choice of choices)choice.disabled=true;
+    remove.disabled=true;
+    try { await save(photo);view.close(); }
+    finally {
+      for(const choice of choices)choice.disabled=false;
+      remove.disabled=false;
+    }
+  });
+  return view;
+}
+
 function showLocationFeature(slot,api,who,event,photos,mode) {
   const live=mode==='live';
   slot.innerHTML=`<section class="lc-map">
@@ -271,7 +326,7 @@ function showLocationFeature(slot,api,who,event,photos,mode) {
     <p role="status" data-location-status></p></section>`;
   const area=slot.firstElementChild,status=area.querySelector('[data-location-status]');
   const target=area.querySelector('[data-map]'),error=err=>showError(status,err);
-  let floor,locations=[],closed=false,expiry;
+  let floor,locations=[],closed=false,expiry,positionForm,photoView,draft,openPhoto;
   function draw() {
     if(closed)return;
     const hasMap=validReportPhoto(floor?.image);
@@ -287,7 +342,30 @@ function showLocationFeature(slot,api,who,event,photos,mode) {
       return time>=event.start&&now-time<4*3600000
         && (position.status!=='map'||(hasMap&&time>=stamp(floor.updatedAt)));
     });
-    area.querySelector('[data-locations]').innerHTML=active.map(p=>`<li>${picture(p.id,photos[p.id])}<b>${esc(name(p.id))}</b><span>${places[p.status]}</span></li>`).join('');
+    if(openPhoto&&!active.some(p=>p.id===openPhoto.id&&p.updatedAt.isEqual(openPhoto.updatedAt)))photoView?.close();
+    if(draft&&floor!==draft.floor)positionForm?.close();
+    const list=area.querySelector('[data-locations]');
+    list.innerHTML=active.map(p=>`<li>${picture(p.id,photos[p.id])}
+      <b class="lc-location-name">${esc(name(p.id))}<small>${places[p.status]}</small></b>
+      ${p.hasPhoto===true&&p.status==='map'?`<button type="button" data-position-photo="${esc(p.id)}" aria-label="Ver foto de ${esc(name(p.id))}">Ver foto</button>`:''}</li>`).join('');
+    for(const button of list.querySelectorAll('[data-position-photo]')) {
+      button.onclick=async()=>{
+        const position=active.find(p=>p.id===button.dataset.positionPhoto);
+        const person=name(position.id);
+        const view=panel(`Foto de ${person}`,'<p role="status">Carregando…</p>');
+        openPhoto=position;
+        photoView=view;
+        view.cleanup(()=>{if(photoView===view){photoView=openPhoto=undefined;button.focus();}});
+        const label=view.dialog.querySelector('[role=status]');
+        try {
+          const image=await api.locationPhoto(event.id,position.id,position.updatedAt);
+          if(!view.dialog.open)return;
+          if(!validReportPhoto(image))throw Error('Esta foto não está mais disponível.');
+          label.insertAdjacentHTML('beforebegin',`<img class="lc-location-picture" src="${image}" alt="Foto da posição de ${esc(person)}">`);
+          label.textContent='';
+        } catch(error) { showError(label,error); }
+      };
+    }
     for(const button of area.querySelectorAll('[data-location]')) {
       button.setAttribute('aria-pressed',String(active.some(p=>p.id===who&&p.status===button.dataset.location)));
     }
@@ -295,13 +373,21 @@ function showLocationFeature(slot,api,who,event,photos,mode) {
     target.innerHTML=`<p>Toque no mapa para indicar seu lugar.</p>
       <button type="button" class="lc-floor" aria-label="Marcar minha posição no mapa">
         <img src="${floor.image}" alt="Mapa do local">${active.filter(p=>p.status==='map').map(p=>`<span class="lc-pin" title="${esc(name(p.id))}" style="left:${100*p.x}%;top:${100*p.y}%">${esc(name(p.id))}</span>`).join('')}
+        ${draft?`<span class="lc-pin lc-pin-draft" aria-hidden="true" style="left:${100*draft.point.x}%;top:${100*draft.point.y}%"></span>`:''}
       </button>`;
     const map=target.querySelector('button');
     map.onclick=click=>{
       const rect=map.querySelector('img').getBoundingClientRect();
       const fraction=(coordinate,offset,size)=>Math.min(1,Math.max(0,(coordinate-offset)/size));
       const point=click.detail?{x:fraction(click.clientX,rect.left,rect.width),y:fraction(click.clientY,rect.top,rect.height)}:{x:.5,y:.5};
-      void action(map,status,()=>api.setLocation(event.id,'map',point));
+      draft={point,floor};
+      draw();
+      positionForm=locationForm(photo=>api.setLocation(event.id,'map',point,photo));
+      positionForm.cleanup(()=>{
+        draft=positionForm=undefined;
+        draw();
+        target.querySelector('button')?.focus({preventScroll:true});
+      });
     };
   }
   draw();
@@ -316,5 +402,5 @@ function showLocationFeature(slot,api,who,event,photos,mode) {
     await api.saveMap(event.id,await prepareReportPhoto(fields.get('image')));
     form.reset();
   });
-  return ()=>{closed=true;stopMap();stopLocations?.();clearInterval(expiry);};
+  return ()=>{closed=true;positionForm?.close();photoView?.close();stopMap();stopLocations?.();clearInterval(expiry);};
 }
