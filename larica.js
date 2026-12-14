@@ -1,7 +1,7 @@
 import {laricaData} from './larica-data.js?v=20261214c';
 import {plannerView} from './larica-agenda.js?v=20261214c';
 import {financeView} from './larica-finance.js?v=20261209b';
-import {chatView,rankingView} from './larica-social.js?v=20261210k';
+import {chatView,rankingView} from './larica-social.js?v=20261214d';
 import {gamesView} from './larica-games.js?v=20261212a';
 import {foundView} from './larica-found.js?v=20261210q';
 import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261214b';
@@ -61,7 +61,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
       chat:()=>chatView(content,api,scroller,who,attach),
       found:()=>foundView(content,api,who,attach),
       finance:()=>financeView(content,api,who,attach),
-      ranking:()=>rankingView(content,api,who,uid,photos),
+      ranking:()=>rankingView(content,api,who,uid,photos,scroller),
       games:()=>gamesView(content,api,who,scroller),
     };
     for(const button of root.querySelectorAll('[data-lc-nav]')) {

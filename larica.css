@@ -263,9 +263,36 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-list li b {flex:1}
 .lc-list li small {display:block;color:#644c78}
 .lc-list li button {min-width:40px;padding-inline:7px}
-.lc-ranking select {padding-inline:5px}
-.lc-ranking li {padding:5px;gap:5px}
-.lc-ranking .lc-avatar {width:26px;height:26px}
+.lc-ranking {position:relative;gap:8px}
+.lc-ranking .lc-rank-row {
+  box-sizing:border-box;min-height:58px;padding:6px 7px 6px 12px;gap:10px;
+  border-radius:13px;box-shadow:0 2px 0 #6d432412;user-select:none;-webkit-user-select:none
+}
+.lc-ranking .lc-avatar {width:35px;height:35px}
+.lc-rank-number {
+  min-width:26px;display:grid;place-items:center;color:var(--lc-purple);
+  font:700 13px/1 var(--f-mono,monospace);font-variant-numeric:tabular-nums
+}
+.lc-page .lc-rank-handle {
+  flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;
+  color:#694681;background:#efe4f2;cursor:grab;touch-action:none;-webkit-touch-callout:none
+}
+.lc-rank-handle::before {
+  content:"";width:14px;height:21px;background:radial-gradient(circle,currentColor 1.5px,transparent 1.9px) 0 0/7px 7px
+}
+.lc-ranking .lc-rank-placeholder {
+  box-sizing:border-box;border:1px dashed #9a73b0;border-radius:13px;background:#ecdfed;box-shadow:inset 0 2px 5px #5c2e7610
+}
+.lc-ranking .is-grabbed,.lc-ranking .is-dragging {border-color:#745092;background:#fffbef}
+.lc-ranking .is-dragging {
+  position:fixed;z-index:4;pointer-events:none;left:var(--lc-rank-drag-left);
+  top:var(--lc-rank-drag-top);width:var(--lc-rank-drag-width);
+  box-shadow:0 9px 20px #30184636
+}
+.lc-ranking .is-dragging .lc-rank-handle,.lc-ranking .is-grabbed .lc-rank-handle {background:#ffe65e;color:var(--lc-ink);cursor:grabbing}
+.lc-rank-access {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.lc-page .lc-rank-access[role=status]:empty {display:block}
+@media(pointer:fine) {.lc-ranking .lc-rank-row {cursor:grab}}
 .lc-result li:first-child {background:#ffed8a}
 .lc-balance {background:var(--lc-purple);color:#fff8e7;padding:17px;border-radius:12px;margin:14px 0;display:grid}
 .lc-balance strong {font-size:32px}

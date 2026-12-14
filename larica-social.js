@@ -1,6 +1,7 @@
 import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209b';
 import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209b';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
+import {sortRanking} from './larica-ranking-sort.js?v=20261214d';
 
 export function chatView(container,api,scroller,who,attach) {
   container.innerHTML=`<h2>Chat anônimo</h2><button type="button" data-older hidden>Ver mensagens anteriores</button>
@@ -63,11 +64,11 @@ export function chatView(container,api,scroller,who,attach) {
   return ()=>{closed=true;stopOwned();stopChat();stopPolls();};
 }
 
-export function rankingView(container,api,who,uid,photos) {
+export function rankingView(container,api,who,uid,photos,scroller) {
   container.innerHTML='<h2>Ranking das malucas</h2><p role="status"></p><div data-ranking>Carregando…</div>';
   const status=container.querySelector('[role=status]'),target=container.querySelector('[data-ranking]');
   const key='larica-ranking-'+uid;
-  let unsubscribe,closed=false,editing=false,order;
+  let unsubscribe,stopSorting,closed=false,editing=false,order;
   const report=error=>showError(status,error);
   function startOrder(saved) {
     try {
@@ -84,25 +85,29 @@ export function rankingView(container,api,who,uid,photos) {
     return random;
   }
   function drawBallot() {
+    stopSorting?.();
+    unsubscribe?.();
+    unsubscribe=undefined;
     editing=true;
-    target.innerHTML=`<p>Da mais maluca à menos maluca. Sua posição também conta.</p>
-      <ol class="lc-list lc-ranking">${order.map((id,index)=>`<li>
-        <select data-position="${id}" aria-label="Posição de ${esc(name(id))}">${order.map((_,i)=>`<option value="${i}" ${i===index?'selected':''}>${i+1}º</option>`).join('')}</select>
+    target.innerHTML=`<p>Da mais maluca à menos maluca. Arraste pela alça para ordenar.</p>
+      <p id="lc-rank-keys" class="lc-rank-access">Pressione Enter ou Espaço para pegar. Use as setas para mover e Enter ou Espaço para soltar. Escape cancela.</p>
+      <ol class="lc-list lc-ranking" aria-label="Sua classificação">${order.map((id,index)=>`<li class="lc-rank-row" data-rank-row="${id}">
+        <span class="lc-rank-number" data-rank-number>${index+1}º</span>
         ${picture(id,photos[id])}<b>${esc(name(id))}${id===who?' <small>Você</small>':''}</b>
-        <button type="button" data-move="${id}" data-step="-1" aria-label="Subir ${esc(name(id))}" ${index===0?'disabled':''}>↑</button>
-        <button type="button" data-move="${id}" data-step="1" aria-label="Descer ${esc(name(id))}" ${index===order.length-1?'disabled':''}>↓</button>
-      </li>`).join('')}</ol><div class="lc-actions"><button data-save type="button" class="lc-primary">Salvar ranking</button></div>`;
-  }
-  function move(id,position) {
-    const index=order.indexOf(id);
-    if(index<0||position<0||position>=order.length||position===index)return;
-    order.splice(index,1);order.splice(position,0,id);
-    try{localStorage.setItem(key,JSON.stringify(order));}catch{}
-    drawBallot();
-    target.querySelector(`[data-position="${id}"]`)?.focus({preventScroll:true});
+        <button type="button" class="lc-rank-handle" data-rank-handle data-name="${esc(name(id))}" aria-label="Mover ${esc(name(id))}, posição ${index+1}" aria-describedby="lc-rank-keys" aria-pressed="false"></button>
+      </li>`).join('')}</ol>
+      <p class="lc-rank-access" role="status" data-rank-announcement></p>
+      <div class="lc-actions"><button data-save type="button" class="lc-primary">Salvar ranking</button></div>`;
+    stopSorting=sortRanking(target.querySelector('ol'),scroller,target.querySelector('[data-rank-announcement]'),next=>{
+      if(next.every((id,index)=>id===order[index]))return;
+      order=next;
+      try{localStorage.setItem(key,JSON.stringify(order));}catch{}
+    });
   }
   function seeResults() {
     editing=false;unsubscribe?.();
+    stopSorting?.();
+    stopSorting=undefined;
     target.innerHTML='<p>Carregando classificação…</p>';
     unsubscribe=api.results(({voters,sums})=>{
       if(closed||editing)return;
@@ -111,19 +116,15 @@ export function rankingView(container,api,who,uid,photos) {
         <p>11 pontos para a primeira posição e zero para a última. Você pode atualizar seu voto quando quiser.</p>`;
     },report);
   }
-  target.onchange=event=>{
-    const id=event.target.dataset.position;
-    if(id) move(id,Number(event.target.value));
-  };
   target.onclick=event=>{
     const button=event.target.closest('button');
     if(!button)return;
-    const id=button.dataset.move;
-    if(id) move(id,order.indexOf(id)+Number(button.dataset.step));
     if(button.hasAttribute('data-edit-ranking')) drawBallot();
     if(button.hasAttribute('data-save'))void action(button,status,async()=>{
+      stopSorting?.();
+      stopSorting=undefined;
       const sent=[...order];
-      for(const control of target.querySelectorAll('button,select'))if(control!==button)control.disabled=true;
+      for(const control of target.querySelectorAll('[data-rank-handle]'))control.disabled=true;
       try { await api.vote(sent); }
       catch(error){if(!closed)drawBallot();throw error;}
       try{localStorage.removeItem(key);}catch{}
@@ -135,5 +136,5 @@ export function rankingView(container,api,who,uid,photos) {
     order=startOrder(saved);
     if(saved)seeResults();else drawBallot();
   }).catch(error=>{if(!closed){target.textContent='';report(error);}});
-  return ()=>{closed=true;unsubscribe?.();};
+  return ()=>{closed=true;stopSorting?.();unsubscribe?.();};
 }
