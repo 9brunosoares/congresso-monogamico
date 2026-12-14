@@ -5,7 +5,7 @@ import {allDayLabel,calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDa
 import {homeMarkup} from './larica-home.js?v=20261212a';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
 import {mountChatSummary} from './larica-chat-summary.js?v=20261210l';
-import {mountDailyStreaks} from './larica-streaks.js?v=20261214b';
+import {mountDailyStreaks} from './larica-streaks.js?v=20261214c';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};
 const stamp = value => value?.toMillis?.() || 0;

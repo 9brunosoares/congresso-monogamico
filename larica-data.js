@@ -4,7 +4,7 @@ import {getFirestore, collection, doc, getDocFromServer, getDocs, setDoc, update
 import {validatePin} from './shared.js?v=20261122e';
 import {clubScores, CLUB_IDS} from './larica-model.js?v=20261209a';
 import {normalizePix} from './pix.js?v=20261107c';
-import {quizDay,reserveSuggestion,suggestionDay} from './larica-quiz-queue.js?v=20261214b';
+import {quizDay,reserveSuggestion,suggestionDay} from './larica-quiz-queue.js?v=20261214c';
 
 export function laricaData(who, uid) {
   const app = getApp(), auth = getAuth(app), db = getFirestore(app);
@@ -231,7 +231,6 @@ export function laricaData(who, uid) {
         tx.set(calendar,reserveSuggestion(current,day));
         tx.set(author,{day});
         tx.set(ref('dailySuggestions',String(day)),{day,by:who,prompt,choices,correct});
-        return day;
       });
     },
     answerDailyQuestion(day,choice,correct) {

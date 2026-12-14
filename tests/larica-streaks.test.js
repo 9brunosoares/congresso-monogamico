@@ -32,7 +32,7 @@ test('sugestões entram nas primeiras datas livres, respeitam o dia reservado e 
 
 test('cada pessoa aguarda a própria pergunta ir ao ar e pode aparecer de novo após sete dias',()=>{
   const queue={through:111,lockedThrough:101,slots:{111:-1}};
-  assert.throws(()=>suggestionDay(queue,106,105),/já está na fila/);
+  assert.throws(()=>suggestionDay(queue,106,105),{message:'Você só pode enviar uma sugestão por vez.'});
   assert.equal(suggestionDay(queue,106,106),113);
   assert.deepEqual(reserveSuggestion(queue,113).slots,{111:-1,113:-1});
 });

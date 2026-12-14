@@ -1,6 +1,6 @@
 import {CLUB_IDS} from './larica-model.js?v=20261209a';
 import {esc,formAction,name,panel} from './larica-ui.js?v=20261209b';
-import {quizDate,quizDay} from './larica-quiz-queue.js?v=20261214b';
+import {quizDay} from './larica-quiz-queue.js?v=20261214c';
 
 export function dailyStreakLeaders(rows,now=Date.now()) {
   const day=quizDay(now);
@@ -27,10 +27,8 @@ function suggestionForm(api) {
     const choices=values.getAll('choice').map(choice=>choice.trim());
     if(!prompt||choices.some(choice=>!choice))throw Error('Preencha a pergunta e as três alternativas.');
     if(new Set(choices.map(choice=>choice.toLocaleLowerCase('pt-BR'))).size!==3)throw Error('As três alternativas precisam ser diferentes.');
-    const day=await api.suggestDailyQuestion(prompt,choices,Number(values.get('correct')));
-    view.dialog.querySelector('form').replaceWith(Object.assign(document.createElement('p'),{
-      role:'status',textContent:`Sua pergunta está na fila para ${quizDate(day)}.`
-    }));
+    await api.suggestDailyQuestion(prompt,choices,Number(values.get('correct')));
+    view.close();
   });
   return view;
 }
