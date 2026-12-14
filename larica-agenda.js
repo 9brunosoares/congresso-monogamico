@@ -5,7 +5,7 @@ import {allDayLabel,calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDa
 import {homeMarkup} from './larica-home.js?v=20261212a';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
 import {mountChatSummary} from './larica-chat-summary.js?v=20261210l';
-import {mountDailyStreaks} from './larica-streaks.js?v=20261214a';
+import {mountDailyStreaks} from './larica-streaks.js?v=20261214b';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};
 const stamp = value => value?.toMillis?.() || 0;
@@ -259,7 +259,7 @@ export function plannerView(container,api,who,photos,attach,section) {
   const clock=home?setInterval(draw,60_000):null;
   const stopProposals=api.polls('agenda',rows=>{proposals=rows;draw();},error=>showError(status,error));
   const stopSummary=home?mountChatSummary(container.querySelector('[data-chat-board]'),api,photos):null;
-  const stopStreaks=home?mountDailyStreaks(container.querySelector('[data-streaks]'),api):null;
+  const stopStreaks=home?mountDailyStreaks(container.querySelector('[data-streaks]'),api,attach):null;
   return ()=>{stop();stopProposals();stopSummary?.();stopStreaks?.();clearInterval(clock);container.removeEventListener('click',onClick);};
 }
 

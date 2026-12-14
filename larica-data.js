@@ -4,6 +4,7 @@ import {getFirestore, collection, doc, getDocFromServer, getDocs, setDoc, update
 import {validatePin} from './shared.js?v=20261122e';
 import {clubScores, CLUB_IDS} from './larica-model.js?v=20261209a';
 import {normalizePix} from './pix.js?v=20261107c';
+import {quizDay,reserveSuggestion,suggestionDay} from './larica-quiz-queue.js?v=20261214b';
 
 export function laricaData(who, uid) {
   const app = getApp(), auth = getAuth(app), db = getFirestore(app);
@@ -210,11 +211,28 @@ export function laricaData(who, uid) {
     },
     async dailyQuestion(day) {
       user();
-      const [prompt,progress]=await Promise.all([
-        getDocFromServer(ref('dailyQuestions',String(day))),
+      const [queue,progress]=await Promise.all([
+        getDocFromServer(ref('dailyQuizQueue','main')),
         getDocFromServer(ref('dailyProgress',who)),
       ]);
-      return {question:prompt.data(),answered:progress.data()?.day===day};
+      if(progress.data()?.day===day)return {answered:true};
+      const slot=queue.data()?.slots[day];
+      const question=slot===-1?ref('dailySuggestions',String(day)):ref('dailyQuestions',String(slot||day));
+      return {question:(await getDocFromServer(question)).data(),answered:false};
+    },
+    suggestDailyQuestion(prompt,choices,correct) {
+      online();
+      return runTransaction(db,async tx=>{
+        const calendar=ref('dailyQuizQueue','main'),author=ref('dailySuggestionState',who);
+        const [queue,state]=await Promise.all([tx.get(calendar),tx.get(author)]);
+        const current=queue.data();
+        const day=suggestionDay(current,state.data()?.day||0,quizDay());
+        online();
+        tx.set(calendar,reserveSuggestion(current,day));
+        tx.set(author,{day});
+        tx.set(ref('dailySuggestions',String(day)),{day,by:who,prompt,choices,correct});
+        return day;
+      });
     },
     answerDailyQuestion(day,choice,correct) {
       online();

@@ -162,22 +162,57 @@ const {context} = require('./firebase-context.cjs');
   check('resumo bloqueia quem está sem login',{who:null,relative:'/chatStats/latest',method:'get',allow:false});
   check('resumo bloqueia edição pelo cliente',{who:'bruno',relative:'/chatStats/latest',method:'update',allow:false});
   const today=Math.floor((Date.parse(now)-10800000)/86400000),daily='/dailyQuestions/'+today;
+  const queuePath='/dailyQuizQueue/main',missingQueue=mock('exists',club+queuePath,false);
   const dailyKey=mock('get',club+daily,{data:{prompt:'Exemplo',choices:['A','B','C'],correct:1}});
+  const legacyQuiz=[dailyKey,missingQueue];
   const progress='/dailyProgress/caio',hit={day:today,choice:1,streak:1};
-  check('conta vinculada lê questão do dia',{relative:daily,method:'get'});
-  check('conta não lê questão futura',{relative:'/dailyQuestions/'+(today+1),method:'get',allow:false});
+  check('conta vinculada lê questão do dia',{relative:daily,method:'get',mocks:[missingQueue]});
+  check('conta não lê questão futura',{relative:'/dailyQuestions/'+(today+1),method:'get',mocks:[missingQueue],allow:false});
   check('outra conta não lê meu progresso',{relative:progress,who:'thiaga',method:'get',allow:false});
-  check('primeiro acerto',{relative:progress,data:hit,mocks:[dailyKey]});
-  check('registra erro com streak zerado',{relative:progress,data:{...hit,choice:2,streak:0},mocks:[dailyKey]});
+  check('primeiro acerto',{relative:progress,data:hit,mocks:legacyQuiz});
+  check('registra erro com streak zerado',{relative:progress,data:{...hit,choice:2,streak:0},mocks:legacyQuiz});
   check('erro zera a sequência anterior',{relative:progress,method:'update',before:{day:today-1,choice:0,streak:5},
-    data:{...hit,choice:2,streak:0},mocks:[dailyKey]});
+    data:{...hit,choice:2,streak:0},mocks:legacyQuiz});
   check('acerto em dia consecutivo soma strike',{relative:progress,method:'update',before:{day:today-1,choice:0,streak:5},
-    data:{...hit,streak:6},mocks:[dailyKey]});
-  check('dia pulado reinicia a sequência',{relative:progress,method:'update',before:{day:today-2,choice:0,streak:5},data:hit,mocks:[dailyKey]});
-  check('duas tentativas no dia',{relative:progress,method:'update',before:hit,data:{...hit,choice:2,streak:0},mocks:[dailyKey],allow:false});
-  check('streak inflado',{relative:progress,data:{...hit,streak:4},mocks:[dailyKey],allow:false});
-  check('resposta fora das três opções',{relative:progress,data:{...hit,choice:3,streak:0},mocks:[dailyKey],allow:false});
+    data:{...hit,streak:6},mocks:legacyQuiz});
+  check('dia pulado reinicia a sequência',{relative:progress,method:'update',before:{day:today-2,choice:0,streak:5},data:hit,mocks:legacyQuiz});
+  check('duas tentativas no dia',{relative:progress,method:'update',before:hit,data:{...hit,choice:2,streak:0},mocks:legacyQuiz,allow:false});
+  check('streak inflado',{relative:progress,data:{...hit,streak:4},mocks:legacyQuiz,allow:false});
+  check('resposta fora das três opções',{relative:progress,data:{...hit,choice:3,streak:0},mocks:legacyQuiz,allow:false});
   check('salvar sem questão cadastrada',{relative:progress,data:hit,allow:false});
+  const tomorrow=today+1,proposed=today+2,tail=today+4, author='/dailySuggestionState/caio', suggestionPath='/dailySuggestions/'+proposed;
+  const schedule={lockedThrough:tomorrow,through:tail,slots:{[tomorrow]:tomorrow,[proposed]:proposed,[tail]:tail}};
+  const scheduled={...schedule,through:tail+1,slots:{...schedule.slots,[proposed]:-1,[tail+1]:proposed}};
+  const proposalData={day:proposed,by:'caio',prompt:'Pergunta',choices:['A','B','C'],correct:1};
+  const scheduleBefore=mock('get',club+queuePath,{data:schedule});
+  const scheduleAfter=mock('getAfter',club+queuePath,{data:scheduled});
+  const suggestionAfter=mock('getAfter',club+suggestionPath,{data:proposalData});
+  const authorAfter=mock('getAfter',club+author,{data:{day:proposed}});
+  const batchMocks=[scheduleBefore,scheduleAfter,suggestionAfter,authorAfter];
+  check('envia sugestão junto com a reserva',{relative:suggestionPath,data:proposalData,mocks:batchMocks});
+  check('reserva data junto com a sugestão',{relative:author,data:{day:proposed},mocks:batchMocks});
+  check('desloca pergunta da data reservada para o fim',{relative:queuePath,method:'update',before:schedule,data:scheduled,mocks:batchMocks});
+  check('fila não permite mexer na pergunta do Yuri',{relative:author,data:{day:tomorrow},mocks:batchMocks,allow:false});
+  check('fila não permite derrubar a pergunta deslocada',{relative:queuePath,method:'update',before:schedule,
+    data:{...scheduled,slots:{...scheduled.slots,[tail+1]:tail}},mocks:batchMocks,allow:false});
+  check('fila não permite substituir outra data',{relative:queuePath,method:'update',before:schedule,
+    data:{...scheduled,slots:{...scheduled.slots,[tomorrow]:-1}},mocks:batchMocks,allow:false});
+  check('fila não permite mexer na trava da data',{relative:queuePath,method:'update',before:schedule,
+    data:{...scheduled,lockedThrough:today},mocks:batchMocks,allow:false});
+  check('protege as próximas sugestões e respostas',{relative:suggestionPath,method:'get',allow:false});
+  check('sugestão não recebe dados extras',{relative:suggestionPath,data:{...proposalData,uid:'caio-uid'},mocks:batchMocks,allow:false});
+  check('segundo envio ainda pendente',{relative:author,method:'update',before:{day:tomorrow},data:{day:proposed},mocks:batchMocks,allow:false});
+  check('segunda data em seis dias é bloqueada',{relative:author,method:'update',before:{day:proposed-6},data:{day:proposed},mocks:batchMocks,allow:false});
+  check('pode reservar após sete dias',{relative:author,method:'update',before:{day:proposed-7},data:{day:proposed},mocks:batchMocks});
+  check('um membro não agenda por outro',{relative:author,who:'thiaga',data:{day:proposed},mocks:batchMocks,allow:false});
+  const selectedSlot=slot=>[mock('exists',club+queuePath,true),mock('get',club+queuePath,{data:{...schedule,slots:{[today]:slot}}})];
+  check('sugestão visível para o clube no próprio dia',{relative:'/dailySuggestions/'+today,method:'get',mocks:selectedSlot(-1)});
+  check('gabarito usa a sugestão do dia',{relative:progress,data:hit,mocks:[
+    ...selectedSlot(-1),mock('get',club+'/dailySuggestions/'+today,{data:proposalData})
+  ]});
+  check('pergunta original fica oculta enquanto roda sugestão',{relative:daily,method:'get',mocks:selectedSlot(-1),allow:false});
+  check('pergunta deslocada pode ser lida no dia de destino',{relative:'/dailyQuestions/'+(today-2),method:'get',mocks:selectedSlot(today-2)});
+  check('fora do clube não lê fila',{relative:queuePath,method:'get',who:'sadano',allow:false});
   const standing='/dailyStreaks/caio',streak={day:today,streak:1};
   const progressAfter=data=>mock('getAfter',club+progress,{data});
   check('membro lê as ofensivas do clube',{relative:standing,method:'list'});

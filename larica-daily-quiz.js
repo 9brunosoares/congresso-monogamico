@@ -1,26 +1,25 @@
 import {action,esc,panel} from './larica-ui.js?v=20261209b';
+import {quizDay} from './larica-quiz-queue.js?v=20261214b';
 
 const launchDay=Date.parse('2026-12-10T00:00:00Z')/86_400_000;
 const luanRetryDay=Date.parse('2026-12-11T00:00:00Z')/86_400_000;
-const duration=10;
-const dayInSaoPaulo=()=>Math.floor((Date.now()-10_800_000)/86_400_000);
 
 export function mountDailyQuiz(api,uid,attach,{startDay=launchDay,who}={}) {
   let closed=false,checkedDay,activeView;
 
   async function checkDay() {
-    const day=dayInSaoPaulo();
+    const day=quizDay();
     if(closed||document.hidden||checkedDay===day)return;
     checkedDay=day;
     activeView?.close();
-    if(day<startDay||day>=startDay+duration)return;
+    if(day<startDay)return;
     const key=`larica-quiz-seen-${uid}`;
     const seenKey=who==='luan'&&day===luanRetryDay?`${key}-retry`:key;
     try{if(localStorage.getItem(seenKey)===String(day))return;}catch{}
     let data;
     try{data=await api.dailyQuestion(day);}
     catch{checkedDay=undefined;return;}
-    if(closed||day!==dayInSaoPaulo())return;
+    if(closed||day!==quizDay())return;
     if(document.hidden){checkedDay=undefined;return;}
     if(!data.question||data.answered)return;
     const {question}=data;
@@ -69,9 +68,11 @@ export function mountDailyQuiz(api,uid,attach,{startDay=launchDay,who}={}) {
 
   document.addEventListener('visibilitychange',checkDay);
   window.addEventListener('online',checkDay);
+  const clock=setInterval(checkDay,60_000);
   void checkDay();
   return ()=>{
     closed=true;
+    clearInterval(clock);
     activeView?.close();
     document.removeEventListener('visibilitychange',checkDay);
     window.removeEventListener('online',checkDay);

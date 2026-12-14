@@ -1,10 +1,10 @@
-import {laricaData} from './larica-data.js?v=20261214a';
-import {plannerView} from './larica-agenda.js?v=20261214a';
+import {laricaData} from './larica-data.js?v=20261214b';
+import {plannerView} from './larica-agenda.js?v=20261214b';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261210k';
 import {gamesView} from './larica-games.js?v=20261212a';
 import {foundView} from './larica-found.js?v=20261210q';
-import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261211a';
+import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261214b';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
 
 export {openProfile};

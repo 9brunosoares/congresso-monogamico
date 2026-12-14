@@ -1018,6 +1018,48 @@ service cloud.firestore {
    // dailyQuestions/{day}: prompt, three choices, correct choice index.
    // dailyProgress/{person}: latest day, chosen index, current streak.
    // dailyStreaks/{person}: only the day and length of a positive streak.
+   // dailyQuizQueue/main: date pointers only. -1 means a member suggestion occupies that day.
+   function quizQueuePath() { return /databases/$(database)/documents/larica/club/dailyQuizQueue/main; }
+   function dailyQuestionPath(day) { return /databases/$(database)/documents/larica/club/dailyQuestions/$(day); }
+   function dailySuggestionPath(day) { return /databases/$(database)/documents/larica/club/dailySuggestions/$(day); }
+   function suggestionStatePath(person) { return /databases/$(database)/documents/larica/club/dailySuggestionState/$(person); }
+   function todayQuizSlot() {
+    return exists(quizQueuePath()) ? get(quizQueuePath()).data.slots.get(tripDay(),0) : 0;
+   }
+   function chosenQuestion(day) {
+    let slot = todayQuizSlot();
+    return slot == -1 ? get(dailySuggestionPath(day)).data : get(dailyQuestionPath(slot > 0 ? string(slot) : day)).data;
+   }
+   function validDailySuggestion(d,day,person) {
+    return only(d,['day','by','prompt','choices','correct']) && d.day is int && string(d.day) == day
+     && d.by == person && text(d.prompt,200) && d.choices is list && d.choices.size() == 3
+     && d.choices.toSet().size() == 3 && text(d.choices[0],80) && text(d.choices[1],80) && text(d.choices[2],80)
+     && d.correct is int && d.correct >= 0 && d.correct < 3;
+   }
+   function validSuggestionDate(d,last,person) {
+    let calendar = get(quizQueuePath()).data;
+    let today = int(tripDay());
+    let previous = last.get('day',0);
+    let slot = string(d.day);
+    return only(d,['day']) && d.day is int && d.day > today && d.day <= today+28
+     && d.day > calendar.lockedThrough && previous <= today && d.day >= previous+7
+     && calendar.slots.get(slot,0) != -1 && getAfter(quizQueuePath()).data.slots[slot] == -1
+     && getAfter(dailySuggestionPath(slot)).data.by == person;
+   }
+   function validQuizQueue(d,last,person) {
+    let day = getAfter(suggestionStatePath(person)).data.day;
+    let slot = string(day);
+    let displaced = last.slots.get(slot,0);
+    let tail = string(last.through+1);
+    return only(d,['through','lockedThrough','slots']) && d.lockedThrough == last.lockedThrough && d.slots is map
+     && day > int(tripDay()) && d.slots[slot] == -1 && displaced >= 0
+     && getAfter(dailySuggestionPath(slot)).data.by == person
+     && (displaced > 0
+      ? d.through == last.through+1 && d.slots[tail] == displaced
+        && d.slots.diff(last.slots).affectedKeys().hasOnly([slot,tail])
+      : d.through == (day > last.through ? day : last.through)
+        && d.slots.diff(last.slots).affectedKeys().hasOnly([slot]));
+   }
    function dailyProgressPath(person) { return /databases/$(database)/documents/larica/club/dailyProgress/$(person); }
    function validDailyStreak(d,progress) {
     return only(d,['day','streak']) && d.day is int && d.day == progress.day
@@ -1025,7 +1067,7 @@ service cloud.firestore {
    }
    function validDailyProgress(d,last) {
     let day = tripDay();
-    let question = get(/databases/$(database)/documents/larica/club/dailyQuestions/$(day)).data;
+    let question = chosenQuestion(day);
     let previousDaily = last.get('day',0) == d.day-1 ? last.streak : 0;
     return only(d,['day','choice','streak']) && d.day is int && d.day == int(day)
      && d.day > last.get('day',0)
@@ -1033,7 +1075,23 @@ service cloud.firestore {
      && d.streak is int && d.streak == (d.choice == question.correct ? previousDaily + 1 : 0);
    }
    match /dailyQuestions/{day} {
-    allow get: if isClubMember() && day == tripDay();
+    allow get: if isClubMember() && todayQuizSlot() != -1
+     && day == (todayQuizSlot() > 0 ? string(todayQuizSlot()) : tripDay());
+   }
+   match /dailyQuizQueue/main {
+    allow get: if isClubMember();
+    allow update: if isClubMember() && validQuizQueue(request.resource.data,resource.data,personId());
+   }
+   match /dailySuggestionState/{person} {
+    allow get: if isClubMember() && person == personId();
+    allow create: if isClubMember() && person == personId() && validSuggestionDate(request.resource.data,{},person);
+    allow update: if isClubMember() && person == personId() && validSuggestionDate(request.resource.data,resource.data,person);
+   }
+   match /dailySuggestions/{day} {
+    allow get: if isClubMember() && day == tripDay() && todayQuizSlot() == -1;
+    allow create: if isClubMember() && validDailySuggestion(request.resource.data,day,personId())
+     && getAfter(suggestionStatePath(personId())).data.day == request.resource.data.day
+     && get(quizQueuePath()).data.slots.get(day,0) != -1 && getAfter(quizQueuePath()).data.slots[day] == -1;
    }
    match /dailyProgress/{person} {
     allow get: if isClubMember() && person == personId();
