@@ -164,6 +164,19 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-agenda-trips {margin-top:24px}
 .lc-event-plan {color:var(--lc-purple);font-weight:800}
 .lc-form [hidden] {display:none}
+.lc-streaks {
+  display:grid;gap:5px;margin:-5px 0 14px;padding:8px 10px;border:1px solid #d5b3e4;border-radius:11px;
+  background:#ede0f3;color:var(--lc-ink)
+}
+.lc-streaks[hidden] {display:none}
+.lc-page .lc-streaks h2 {margin:0;font:800 12px/1.2 Figtree,system-ui,sans-serif;color:#53246d}
+.lc-streaks ul {display:flex;gap:5px;margin:0;padding:0;list-style:none}
+.lc-streaks li {
+  display:flex;gap:4px;align-items:center;justify-content:space-between;min-width:0;max-width:33.34%;
+  padding:2px 5px 2px 7px;border-radius:6px;background:#fbf2ff;color:#3f2353;font-size:12px;font-weight:750
+}
+.lc-streaks li span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-streaks li b {padding-inline:4px;border-radius:4px;background:#ffe36d;color:#362347;font-variant-numeric:tabular-nums}
 .lc-chat-board:not(:empty) {margin-bottom:20px}
 .lc-chat-board-head {padding:0 2px}
 .lc-chat-board-head h2 {margin:0;color:var(--lc-ink)}

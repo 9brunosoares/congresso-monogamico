@@ -178,6 +178,22 @@ const {context} = require('./firebase-context.cjs');
   check('streak inflado',{relative:progress,data:{...hit,streak:4},mocks:[dailyKey],allow:false});
   check('resposta fora das três opções',{relative:progress,data:{...hit,choice:3,streak:0},mocks:[dailyKey],allow:false});
   check('salvar sem questão cadastrada',{relative:progress,data:hit,allow:false});
+  const standing='/dailyStreaks/caio',streak={day:today,streak:1};
+  const progressAfter=data=>mock('getAfter',club+progress,{data});
+  check('membro lê as ofensivas do clube',{relative:standing,method:'list'});
+  check('ofensivas fora do clube ficam ocultas',{relative:standing,who:'sadano',method:'list',allow:false});
+  check('ofensivas exigem login',{relative:standing,who:null,method:'get',allow:false});
+  check('ofensiva é criada junto com o acerto',{relative:standing,data:streak,mocks:[progressAfter(hit)]});
+  check('ofensiva pode subir com acertos consecutivos',{relative:standing,method:'update',before:streak,
+    data:{...streak,streak:2},mocks:[progressAfter({...hit,streak:2})]});
+  check('ofensiva não pode incluir a resposta',{relative:standing,data:{...streak,choice:1},mocks:[progressAfter(hit)],allow:false});
+  check('ofensiva não pode aumentar sem acerto',{relative:standing,data:{...streak,streak:2},mocks:[progressAfter(hit)],allow:false});
+  check('ofensiva não pode ser atribuída a outro dia',{relative:standing,data:{...streak,day:today+1},mocks:[progressAfter(hit)],allow:false});
+  check('ofensiva só pode ser lançada pelo próprio membro',{relative:standing,who:'thiaga',data:streak,mocks:[progressAfter(hit)],allow:false});
+  check('erro remove a ofensiva da faixa',{relative:standing,method:'delete',before:streak,mocks:[progressAfter({...hit,choice:2,streak:0})]});
+  check('acerto não pode remover a ofensiva',{relative:standing,method:'delete',before:streak,mocks:[progressAfter(hit)],allow:false});
+  check('um membro não remove a ofensiva de outro',{relative:standing,who:'thiaga',method:'delete',
+    before:streak,mocks:[progressAfter({...hit,choice:2,streak:0})],allow:false});
   const poll='/votings/agenda/polls/p', chatPoll='/votings/chat/polls/p', vote=poll+'/votes/caio-uid';
   const question={question:'Bora?',choices:['Sexta','Sábado'],counts:{},total:0,by:'caio',event:'',createdAt:now};
   const nextQuestion={...question,counts:{b:1},total:1};

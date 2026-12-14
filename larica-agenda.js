@@ -5,6 +5,7 @@ import {allDayLabel,calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDa
 import {homeMarkup} from './larica-home.js?v=20261212a';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
 import {mountChatSummary} from './larica-chat-summary.js?v=20261210l';
+import {mountDailyStreaks} from './larica-streaks.js?v=20261214a';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};
 const stamp = value => value?.toMillis?.() || 0;
@@ -33,7 +34,9 @@ function eventCard(event,label) {
 
 export function plannerView(container,api,who,photos,attach,section) {
   const home=section==='home';
-  container.innerHTML=home?'<section class="lc-chat-board" aria-label="Top e Bottom do WhatsApp" data-chat-board></section><p role="status"></p><div data-home>Carregando…</div>':`
+  container.innerHTML=home?`<section class="lc-streaks" aria-label="Ofensivas da Pergunta do Dia" data-streaks hidden></section>
+    <section class="lc-chat-board" aria-label="Top e Bottom do WhatsApp" data-chat-board></section>
+    <p role="status"></p><div data-home>Carregando…</div>`:`
     <div class="lc-section"><h2>Agenda</h2><div class="lc-actions">
       <button class="lc-primary" type="button" data-add>Marcar rolê</button><button type="button" data-new-proposal>Ver quem anima</button>
     </div></div>
@@ -256,7 +259,8 @@ export function plannerView(container,api,who,photos,attach,section) {
   const clock=home?setInterval(draw,60_000):null;
   const stopProposals=api.polls('agenda',rows=>{proposals=rows;draw();},error=>showError(status,error));
   const stopSummary=home?mountChatSummary(container.querySelector('[data-chat-board]'),api,photos):null;
-  return ()=>{stop();stopProposals();stopSummary?.();clearInterval(clock);container.removeEventListener('click',onClick);};
+  const stopStreaks=home?mountDailyStreaks(container.querySelector('[data-streaks]'),api):null;
+  return ()=>{stop();stopProposals();stopSummary?.();stopStreaks?.();clearInterval(clock);container.removeEventListener('click',onClick);};
 }
 
 function locationForm(save) {

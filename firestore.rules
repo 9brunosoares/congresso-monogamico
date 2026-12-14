@@ -1017,6 +1017,12 @@ service cloud.firestore {
   match /larica/club {
    // dailyQuestions/{day}: prompt, three choices, correct choice index.
    // dailyProgress/{person}: latest day, chosen index, current streak.
+   // dailyStreaks/{person}: only the day and length of a positive streak.
+   function dailyProgressPath(person) { return /databases/$(database)/documents/larica/club/dailyProgress/$(person); }
+   function validDailyStreak(d,progress) {
+    return only(d,['day','streak']) && d.day is int && d.day == progress.day
+     && d.streak is int && d.streak > 0 && d.streak == progress.streak;
+   }
    function validDailyProgress(d,last) {
     let day = tripDay();
     let question = get(/databases/$(database)/documents/larica/club/dailyQuestions/$(day)).data;
@@ -1033,6 +1039,12 @@ service cloud.firestore {
     allow get: if isClubMember() && person == personId();
     allow create: if isClubMember() && person == personId() && validDailyProgress(request.resource.data,{});
     allow update: if isClubMember() && person == personId() && validDailyProgress(request.resource.data,resource.data);
+   }
+   match /dailyStreaks/{person} {
+    allow get, list: if isClubMember();
+    allow create, update: if isClubMember() && person == personId()
+     && validDailyStreak(request.resource.data,getAfter(dailyProgressPath(person)).data);
+    allow delete: if isClubMember() && person == personId() && getAfter(dailyProgressPath(person)).data.streak == 0;
    }
    match /chatStats/latest {
     allow get: if isClubMember();

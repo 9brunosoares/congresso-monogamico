@@ -205,6 +205,9 @@ export function laricaData(who, uid) {
       user();
       return (await getDocFromServer(ref('chatStats','latest'))).data();
     },
+    dailyStreaks(next,error) {
+      return watch(list('dailyStreaks'),snap=>next(records(snap)),error);
+    },
     async dailyQuestion(day) {
       user();
       const [prompt,progress]=await Promise.all([
@@ -216,7 +219,7 @@ export function laricaData(who, uid) {
     answerDailyQuestion(day,choice,correct) {
       online();
       return runTransaction(db,async tx=>{
-        const target=ref('dailyProgress',who);
+        const target=ref('dailyProgress',who),standing=ref('dailyStreaks',who);
         const previous=(await tx.get(target)).data();
         if(previous?.day===day)return previous;
         if(previous?.day>day)throw Error('A pergunta de hoje mudou. Reabra o app.');
@@ -224,6 +227,8 @@ export function laricaData(who, uid) {
         const result={day,choice,streak};
         online();
         tx.set(target,result);
+        if(streak>0)tx.set(standing,{day,streak});
+        else tx.delete(standing);
         return result;
       });
     },
