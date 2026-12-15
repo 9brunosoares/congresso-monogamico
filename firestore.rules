@@ -1036,28 +1036,37 @@ service cloud.firestore {
      && d.choices.toSet().size() == 3 && text(d.choices[0],80) && text(d.choices[1],80) && text(d.choices[2],80)
      && d.correct is int && d.correct >= 0 && d.correct < 3;
    }
+   function validSuggestionQuota(sentDays,previous,today) {
+    return sentDays is list && (previous.size() < 7
+     ? sentDays == previous.concat([today])
+     : previous[0] <= today-7 && sentDays == [previous[1],previous[2],previous[3],previous[4],previous[5],previous[6],today]);
+   }
    function validSuggestionDate(d,last,person) {
     let calendar = get(quizQueuePath()).data;
     let today = int(tripDay());
     let previous = last.get('day',0);
     let slot = string(d.day);
-    return only(d,['day']) && d.day is int && d.day > today && d.day <= today+28
-     && d.day > calendar.lockedThrough && previous <= today && d.day >= previous+7
+    return only(d,['day','sentDays','movedTo']) && d.day is int && d.movedTo is int
+     && d.day > today && d.day > calendar.lockedThrough && d.day >= previous+7
+     && (d.day <= calendar.through+1 || d.day == today+1 || d.day == calendar.lockedThrough+1 || d.day == previous+7)
+     && validSuggestionQuota(d.sentDays,last.get('sentDays',[]),today)
      && calendar.slots.get(slot,0) != -1 && getAfter(quizQueuePath()).data.slots[slot] == -1
      && getAfter(dailySuggestionPath(slot)).data.by == person;
    }
    function validQuizQueue(d,last,person) {
-    let day = getAfter(suggestionStatePath(person)).data.day;
+    let state = getAfter(suggestionStatePath(person)).data;
+    let day = state.day;
     let slot = string(day);
     let displaced = last.slots.get(slot,0);
-    let tail = string(last.through+1);
+    let moved = string(state.movedTo);
     return only(d,['through','lockedThrough','slots']) && d.lockedThrough == last.lockedThrough && d.slots is map
      && day > int(tripDay()) && d.slots[slot] == -1 && displaced >= 0
      && getAfter(dailySuggestionPath(slot)).data.by == person
      && (displaced > 0
-      ? d.through == last.through+1 && d.slots[tail] == displaced
-        && d.slots.diff(last.slots).affectedKeys().hasOnly([slot,tail])
-      : d.through == (day > last.through ? day : last.through)
+      ? state.movedTo > day && state.movedTo <= last.through+1 && last.slots.get(moved,0) == 0
+        && d.through == (state.movedTo > last.through ? state.movedTo : last.through)
+        && d.slots[moved] == displaced && d.slots.diff(last.slots).affectedKeys().hasOnly([slot,moved])
+      : state.movedTo == 0 && d.through == (day > last.through ? day : last.through)
         && d.slots.diff(last.slots).affectedKeys().hasOnly([slot]));
    }
    function dailyProgressPath(person) { return /databases/$(database)/documents/larica/club/dailyProgress/$(person); }

@@ -187,12 +187,13 @@ const {context} = require('./firebase-context.cjs');
   const scheduleBefore=mock('get',club+queuePath,{data:schedule});
   const scheduleAfter=mock('getAfter',club+queuePath,{data:scheduled});
   const suggestionAfter=mock('getAfter',club+suggestionPath,{data:proposalData});
-  const authorAfter=mock('getAfter',club+author,{data:{day:proposed}});
+  const stateAfter={day:proposed,sentDays:[today],movedTo:tail+1};
+  const authorAfter=mock('getAfter',club+author,{data:stateAfter});
   const batchMocks=[scheduleBefore,scheduleAfter,suggestionAfter,authorAfter];
   check('envia sugestão junto com a reserva',{relative:suggestionPath,data:proposalData,mocks:batchMocks});
-  check('reserva data junto com a sugestão',{relative:author,data:{day:proposed},mocks:batchMocks});
+  check('reserva data junto com a sugestão',{relative:author,data:stateAfter,mocks:batchMocks});
   check('desloca pergunta da data reservada para o fim',{relative:queuePath,method:'update',before:schedule,data:scheduled,mocks:batchMocks});
-  check('fila não permite mexer na pergunta do Yuri',{relative:author,data:{day:tomorrow},mocks:batchMocks,allow:false});
+  check('fila não permite mexer na pergunta do Yuri',{relative:author,data:{...stateAfter,day:tomorrow},mocks:batchMocks,allow:false});
   check('fila não permite derrubar a pergunta deslocada',{relative:queuePath,method:'update',before:schedule,
     data:{...scheduled,slots:{...scheduled.slots,[tail+1]:tail}},mocks:batchMocks,allow:false});
   check('fila não permite substituir outra data',{relative:queuePath,method:'update',before:schedule,
@@ -201,10 +202,27 @@ const {context} = require('./firebase-context.cjs');
     data:{...scheduled,lockedThrough:today},mocks:batchMocks,allow:false});
   check('protege as próximas sugestões e respostas',{relative:suggestionPath,method:'get',allow:false});
   check('sugestão não recebe dados extras',{relative:suggestionPath,data:{...proposalData,uid:'caio-uid'},mocks:batchMocks,allow:false});
-  check('segundo envio ainda pendente',{relative:author,method:'update',before:{day:tomorrow},data:{day:proposed},mocks:batchMocks,allow:false});
-  check('segunda data em seis dias é bloqueada',{relative:author,method:'update',before:{day:proposed-6},data:{day:proposed},mocks:batchMocks,allow:false});
-  check('pode reservar após sete dias',{relative:author,method:'update',before:{day:proposed-7},data:{day:proposed},mocks:batchMocks});
-  check('um membro não agenda por outro',{relative:author,who:'thiaga',data:{day:proposed},mocks:batchMocks,allow:false});
+  check('segunda data em seis dias é bloqueada',{relative:author,method:'update',before:{day:proposed-6},data:stateAfter,mocks:batchMocks,allow:false});
+  check('pode reservar após sete dias',{relative:author,method:'update',before:{day:proposed-7},data:stateAfter,mocks:batchMocks});
+  check('um membro não agenda por outro',{relative:author,who:'thiaga',data:stateAfter,mocks:batchMocks,allow:false});
+  const six=Array(6).fill(today-2);
+  check('sétimo envio na janela é permitido',{relative:author,method:'update',before:{day:proposed-7,sentDays:six},
+    data:{...stateAfter,sentDays:[...six,today]},mocks:batchMocks});
+  check('oitavo envio na janela é bloqueado',{relative:author,method:'update',before:{day:proposed-7,sentDays:[today-6,...six]},
+    data:{...stateAfter,sentDays:[...six,today]},mocks:batchMocks,allow:false});
+  check('envio antigo sai da janela após sete dias',{relative:author,method:'update',before:{day:proposed-7,sentDays:[today-7,...six]},
+    data:{...stateAfter,sentDays:[...six,today]},mocks:batchMocks});
+  check('membro não apaga a contagem que já acumulou',{relative:author,method:'update',before:{day:proposed-7,sentDays:six},
+    data:stateAfter,mocks:batchMocks,allow:false});
+  const advance=today+45, advanceState={day:advance,sentDays:[today,today],movedTo:0}, advancePath='/dailySuggestions/'+advance;
+  const advanceQueue={...schedule,through:advance,slots:{...schedule.slots,[advance]:-1}};
+  const advanceQuestion={...proposalData,day:advance};
+  const advanceMocks=[scheduleBefore,mock('getAfter',club+queuePath,{data:advanceQueue}),
+    mock('getAfter',club+advancePath,{data:advanceQuestion}),mock('getAfter',club+author,{data:advanceState})];
+  check('autor pode reservar outra pergunta com a anterior pendente',{relative:author,method:'update',
+    before:{day:advance-7,sentDays:[today]},data:advanceState,mocks:advanceMocks});
+  check('calendário pode marcar além do horizonte anterior',{relative:queuePath,method:'update',before:schedule,data:advanceQueue,mocks:advanceMocks});
+  check('sugestão pode ser escrita junto com data distante',{relative:advancePath,data:advanceQuestion,mocks:advanceMocks});
   const selectedSlot=slot=>[mock('exists',club+queuePath,true),mock('get',club+queuePath,{data:{...schedule,slots:{[today]:slot}}})];
   check('sugestão visível para o clube no próprio dia',{relative:'/dailySuggestions/'+today,method:'get',mocks:selectedSlot(-1)});
   check('gabarito usa a sugestão do dia',{relative:progress,data:hit,mocks:[

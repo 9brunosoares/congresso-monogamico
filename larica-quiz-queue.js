@@ -2,20 +2,26 @@ const DAY=86_400_000;
 
 export const quizDay=(now=Date.now())=>Math.floor((now-10_800_000)/DAY);
 
+export function recordSuggestion(sentDays,today) {
+  if(sentDays.length===7&&sentDays[0]>today-7)throw Error('Você já enviou 7 sugestões nos últimos 7 dias.');
+  return [...sentDays.slice(-6),today];
+}
+
 export function suggestionDay(queue,lastDay,today) {
   if(!queue)throw Error('A fila de perguntas ainda está sendo preparada.');
-  if(lastDay>today)throw Error('Você só pode enviar uma sugestão por vez.');
-  const first=Math.max(today+1,queue.lockedThrough+1,lastDay+7);
-  for(let day=first;day<=today+28;day++){
-    if(queue.slots[day]!==-1)return day;
-  }
-  throw Error('A fila está cheia. Tente mais tarde.');
+  let day=Math.max(today+1,queue.lockedThrough+1,lastDay+7);
+  while(queue.slots[day]===-1)day++;
+  return day;
 }
 
 export function reserveSuggestion(queue,day) {
   const original=queue.slots[day];
   const slots={...queue.slots,[day]:-1};
-  const through=original>0?queue.through+1:Math.max(queue.through,day);
-  if(original>0)slots[through]=original;
-  return {...queue,through,slots};
+  let movedTo=0;
+  if(original>0){
+    movedTo=day+1;
+    while(slots[movedTo]!==undefined)movedTo++;
+    slots[movedTo]=original;
+  }
+  return {calendar:{...queue,through:Math.max(queue.through,day,movedTo),slots},movedTo};
 }

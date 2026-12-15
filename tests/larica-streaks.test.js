@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {dailyStreakLeaders} from '../larica-streaks.js';
-import {suggestionDay,reserveSuggestion} from '../larica-quiz-queue.js';
+import {recordSuggestion,suggestionDay,reserveSuggestion} from '../larica-quiz-queue.js';
 
 test('classifica ofensivas válidas e expira a sequência na virada em São Paulo',()=>{
   const now=Date.parse('2026-12-14T23:59:00-03:00');
@@ -24,15 +24,24 @@ test('sugestões entram nas primeiras datas livres, respeitam o dia reservado e 
   const queue={through:109,lockedThrough:101,slots:{101:101,102:102,103:-1,107:-1,109:109}};
   const day=suggestionDay(queue,0,100);
   assert.equal(day,102);
-  const next=reserveSuggestion(queue,day);
-  assert.deepEqual(next,{through:110,lockedThrough:101,slots:{101:101,102:-1,103:-1,107:-1,109:109,110:102}});
-  assert.equal(suggestionDay(next,0,100),104);
+  const {calendar,movedTo}=reserveSuggestion(queue,day);
+  assert.equal(movedTo,104);
+  assert.deepEqual(calendar,{through:109,lockedThrough:101,slots:{101:101,102:-1,103:-1,104:102,107:-1,109:109}});
+  assert.equal(suggestionDay(calendar,0,100),104);
   assert.equal(queue.slots[102],102);
 });
 
-test('cada pessoa aguarda a própria pergunta ir ao ar e pode aparecer de novo após sete dias',()=>{
+test('um autor pode ter sete sugestões pendentes sem publicar duas em sete dias',()=>{
   const queue={through:111,lockedThrough:101,slots:{111:-1}};
-  assert.throws(()=>suggestionDay(queue,106,105),{message:'Você só pode enviar uma sugestão por vez.'});
-  assert.equal(suggestionDay(queue,106,106),113);
-  assert.deepEqual(reserveSuggestion(queue,113).slots,{111:-1,113:-1});
+  let calendar=queue, day=0, sentDays=[];
+  const published=[];
+  for(let count=0;count<7;count++){
+    sentDays=recordSuggestion(sentDays,105);
+    day=suggestionDay(calendar,day,105);
+    calendar=reserveSuggestion(calendar,day).calendar;
+    published.push(day);
+  }
+  assert.deepEqual(published,[106,113,120,127,134,141,148]);
+  assert.throws(()=>recordSuggestion(sentDays,111),/7 sugestões/);
+  assert.equal(recordSuggestion(sentDays,112).at(-1),112);
 });

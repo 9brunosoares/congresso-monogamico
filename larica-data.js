@@ -4,7 +4,7 @@ import {getFirestore, collection, doc, getDocFromServer, getDocs, setDoc, update
 import {validatePin} from './shared.js?v=20261122e';
 import {clubScores, CLUB_IDS} from './larica-model.js?v=20261209a';
 import {normalizePix} from './pix.js?v=20261107c';
-import {quizDay,reserveSuggestion,suggestionDay} from './larica-quiz-queue.js?v=20261214c';
+import {quizDay,recordSuggestion,reserveSuggestion,suggestionDay} from './larica-quiz-queue.js?v=20261215a';
 
 export function laricaData(who, uid) {
   const app = getApp(), auth = getAuth(app), db = getFirestore(app);
@@ -226,10 +226,14 @@ export function laricaData(who, uid) {
         const calendar=ref('dailyQuizQueue','main'),author=ref('dailySuggestionState',who);
         const [queue,state]=await Promise.all([tx.get(calendar),tx.get(author)]);
         const current=queue.data();
-        const day=suggestionDay(current,state.data()?.day||0,quizDay());
+        const previous=state.data();
+        const today=quizDay();
+        const sentDays=recordSuggestion(previous?.sentDays||[],today);
+        const day=suggestionDay(current,previous?.day||0,today);
+        const reserved=reserveSuggestion(current,day);
         online();
-        tx.set(calendar,reserveSuggestion(current,day));
-        tx.set(author,{day});
+        tx.set(calendar,reserved.calendar);
+        tx.set(author,{day,sentDays,movedTo:reserved.movedTo});
         tx.set(ref('dailySuggestions',String(day)),{day,by:who,prompt,choices,correct});
       });
     },
