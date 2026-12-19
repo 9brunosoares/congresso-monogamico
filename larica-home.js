@@ -26,7 +26,7 @@ export function homeMarkup(events,now,eventCard,proposal) {
     </div>
     <button type="button" class="lc-memory-entry" data-open-section="memories">
       <span class="lc-memory-stack" aria-hidden="true"></span>
-      <span><b>Memórias do Larica</b><small>Nosso álbum de fotos favoritas</small></span>
+      <span><b>Memórias</b><small>Nosso álbum de fotos favoritas</small></span>
       <span aria-hidden="true">↗</span>
     </button>
     ${queue.length?`<section class="lc-home-queue"><h3>Em seguida</h3>${queue.map(event=>eventCard(event,event.allDay?allDayLabel(event):eventTime.format(event.start))).join('')}</section>`:''}

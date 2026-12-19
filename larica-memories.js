@@ -14,7 +14,7 @@ function formatMoment(memory) {
 }
 
 function openUpload(api,attach,onSaved) {
-  const view=attach(panel('Guardar memória',`<form class="lc-form lc-memory-form">
+  const view=attach(panel('Postar memória',`<form class="lc-form lc-memory-form">
     <div class="lc-memory-pickers">
       <button type="button" data-pick-image>Escolher foto</button>
       <button type="button" data-take-image>Abrir câmera</button>
@@ -83,9 +83,9 @@ function openUpload(api,attach,onSaved) {
 
 export function memoriesView(container,api,who,attach) {
   container.innerHTML=`<div class="lc-memories-heading">
-    <p class="lc-memories-kicker">Fofocas da Larica</p><h2>Memórias do Larica</h2>
-    <p>As fotos que sempre voltam à roda de conversa.</p>
-    <button type="button" class="lc-primary" data-add-memory>+ Guardar memória</button>
+    <p class="lc-memories-kicker">Fofocas da Larica</p><h2>Memórias</h2>
+    <p>Nossos momentos favoritos</p>
+    <button type="button" class="lc-primary" data-add-memory>+ Postar memória</button>
   </div>
   <label class="lc-memory-search">Buscar no álbum<input type="search" placeholder="Título ou legenda" data-memory-search></label>
   <p role="status" data-memory-status></p>

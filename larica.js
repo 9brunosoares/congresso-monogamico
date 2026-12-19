@@ -1,11 +1,11 @@
 import {validReportPhoto} from './report-photo.js';
 import {laricaData} from './larica-data.js?v=20261219g';
-import {plannerView} from './larica-agenda.js?v=20261219g';
+import {plannerView} from './larica-agenda.js?v=20261219i';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261219c';
 import {gamesView} from './larica-games.js?v=20261212a';
 import {foundView} from './larica-found.js?v=20261219g';
-import {memoriesView} from './larica-memories.js?v=20261219h';
+import {memoriesView} from './larica-memories.js?v=20261219i';
 import {mountFoundBadge} from './larica-found-badge.js?v=20261219g';
 import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261214b';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
@@ -96,7 +96,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
     } catch(error) {
       viewFailed=true;
       console.error(error);
-      const label=navigation.find(([id])=>id===section)?.[1]||(section==='memories'?'Memórias do Larica':'Achados e Perdidos');
+      const label=navigation.find(([id])=>id===section)?.[1]||(section==='memories'?'Memórias':'Achados e Perdidos');
       content.innerHTML=`<h2>${esc(label)}</h2><p role="alert">Não foi possível abrir esta tela.</p>
         <button class="lc-primary" type="button">Tentar novamente</button>`;
       content.querySelector('button').onclick=()=>activate(section);
