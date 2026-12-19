@@ -62,7 +62,7 @@ export function gamesView(container,api,who,scroller) {
       <span class="lc-game-art lc-can-icon" aria-hidden="true"></span>
       <span class="lc-game-label"><strong>Peguem suas latinhas!</strong><small>Jogar <span aria-hidden="true">→</span></small></span>
     </button>
-    <a class="lc-game lc-decola-game" href="https://decola.io/" target="_blank" rel="noopener noreferrer" aria-label="Decola, jogar em outra aba">
+    <a class="lc-game lc-decola-game" href="https://decola.io/?g=VFMB5Q8J" target="_blank" rel="noopener noreferrer" aria-label="Decola, jogar em outra aba">
       <span class="lc-game-art lc-decola-icon" aria-hidden="true"><span></span></span>
       <span class="lc-game-label"><strong>Decola</strong><small>Jogar <span aria-hidden="true">↗</span></small></span>
     </a>
