@@ -1227,9 +1227,10 @@ service cloud.firestore {
      && d.counts == {} && d.total == 0 && d.event == '' && fresh(d)
      && d.by == (scope == 'agenda' ? personId() : '');
    }
-   function voteDelta(before,after,choice) {
+   function voteDelta(scope,before,after,choice) {
     let indexes = {'a':0,'b':1,'c':2,'d':3,'e':4,'f':5};
     return before.event == '' && before.total < clubIds().size()
+     && (scope != 'chat' || request.time < before.createdAt + duration.value(48,'h'))
      && choice in indexes && indexes[choice] < before.choices.size()
      && after.diff(before).affectedKeys().hasOnly(['counts','total'])
      && after.total == before.total + 1 && after.counts is map
@@ -1250,12 +1251,12 @@ service cloud.firestore {
     allow update: if validScope() && isClubMember() && (
      (scope == 'agenda' && convertProposal(id,resource.data,request.resource.data))
      || (!exists(votePath(scope,id,request.auth.uid))
-      && voteDelta(resource.data,request.resource.data,getAfter(votePath(scope,id,request.auth.uid)).data.choice)));
+      && voteDelta(scope,resource.data,request.resource.data,getAfter(votePath(scope,id,request.auth.uid)).data.choice)));
     match /votes/{uid} {
      allow get: if validScope() && isClubMember() && isOwner(uid);
      allow create: if validScope() && isClubMember() && isOwner(uid)
       && only(request.resource.data,['choice'])
-      && voteDelta(get(pollPath(scope,id)).data,getAfter(pollPath(scope,id)).data,request.resource.data.choice);
+      && voteDelta(scope,get(pollPath(scope,id)).data,getAfter(pollPath(scope,id)).data,request.resource.data.choice);
     }
    }
    function foundPath(id) { return /databases/$(database)/documents/larica/club/foundItems/$(id); }

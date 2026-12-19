@@ -1,49 +1,71 @@
 import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209b';
 import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209b';
-import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
+import {chatPollClosesAt,newPoll,openPoll,pollCard} from './larica-polls.js?v=20261219a';
 import {sortRanking} from './larica-ranking-sort.js?v=20261214d';
 
 export function chatView(container,api,scroller,who,attach) {
   container.innerHTML=`<h2>Chat anônimo</h2><button type="button" data-older hidden>Ver mensagens anteriores</button>
-    <ol class="lc-chat"></ol><div data-chat-polls></div><div class="lc-actions">
+    <ol class="lc-chat"></ol><div class="lc-actions">
     <button type="button" data-new-poll>Abrir votação</button></div>
     <form class="lc-compose"><input name="message" aria-label="Mensagem anônima" autocomplete="off" required maxlength="280" placeholder="Manda a boa…">
     <button class="lc-primary" type="submit">Enviar</button><p role="status"></p></form>`;
   const list=container.querySelector('ol'), form=container.querySelector('form'), status=form.querySelector('[role=status]');
   const olderButton=container.querySelector('[data-older]');
-  const pollsSlot=container.querySelector('[data-chat-polls]');
-  let head=[], archive=new Map(), owned=new Set(), cursor, more=false, closed=false, polls=[];
+  const messages={kind:'messages',head:[],history:new Map()};
+  const polls={kind:'polls',head:[],history:new Map()};
+  const streams=[messages,polls];
+  const createdAt=row=>row?.createdAt?.toMillis()??Infinity;
+  let owned=new Set(),closed=false,expiryTimer,previousMarkup;
   const report=error=>showError(status,error);
   container.querySelector('[data-new-poll]').onclick=()=>newPoll(api,'chat',attach);
-  pollsSlot.onclick=event=>{
-    const id=event.target.closest('[data-poll]')?.dataset.poll;
-    const row=polls.find(poll=>poll.id===id);
-    if(row)openPoll(row,api,'chat',who,attach);
-  };
-  const stopPolls=api.polls('chat',rows=>{
-    polls=rows;
-    const previous=pollsSlot.querySelector('details')?.open;
-    pollsSlot.innerHTML=rows.length?pollCard(rows[0]):'';
-    if(rows.length>1)pollsSlot.insertAdjacentHTML('beforeend',`<details ${previous?'open':''}><summary>Votações anteriores</summary>
-      ${rows.slice(1).map(pollCard).join('')}</details>`);
-  },report);
+  function entries(stream) {
+    return new Map([...stream.history,...stream.head.map(row=>[row.id,row])]);
+  }
   function draw() {
-    const messages=[...new Map([...archive,...head.map(row=>[row.id,row])]).values()]
-      .sort((a,b)=>(a.createdAt?.toMillis?.()??Infinity)-(b.createdAt?.toMillis?.()??Infinity));
-    list.innerHTML=messages.length?messages.map(row=>`<li class="${owned.has(row.id)?'lc-mine':''}">
-      <span>${row.struck?'Mensagem apagada':esc(row.text)}</span>${owned.has(row.id)&&!row.struck?`<button type="button" data-strike="${esc(row.id)}">Apagar</button>`:''}</li>`).join(''):'<li>Nenhuma mensagem ainda.</li>';
-    olderButton.hidden=!more;
+    if(closed||streams.some(stream=>!stream.ready))return;
+    const now=Date.now();
+    // Until the next page, the newer of the two cursors bounds the complete history.
+    const oldest=Math.max(-Infinity,...streams.filter(stream=>stream.more).map(stream=>stream.boundary));
+    const timeline=streams.flatMap(stream=>[...entries(stream).values()]
+      .filter(row=>createdAt(row)>=oldest).map(row=>({row,poll:stream===polls})))
+      .sort((a,b)=>createdAt(a.row)-createdAt(b.row));
+    const markup=timeline.length?timeline.map(({row,poll})=>poll
+      ?`<li class="lc-chat-poll">${pollCard(row,'chat',now)}</li>`
+      :`<li class="${owned.has(row.id)?'lc-mine':''}"><span>${row.struck?'Mensagem apagada':esc(row.text)}</span>${owned.has(row.id)&&!row.struck?`<button type="button" data-strike="${esc(row.id)}">Apagar</button>`:''}</li>`).join('')
+      :'<li>Nenhuma mensagem ainda.</li>';
+    if(markup!==previousMarkup){
+      list.innerHTML=markup;
+      previousMarkup=markup;
+    }
+    olderButton.hidden=!streams.some(stream=>stream.more);
+    clearTimeout(expiryTimer);
+    const expiry=Math.min(Infinity,...timeline.filter(item=>item.poll)
+      .map(({row})=>chatPollClosesAt(row)).filter(deadline=>deadline>now));
+    if(Number.isFinite(expiry))expiryTimer=setTimeout(draw,expiry-now+1);
   }
   olderButton.onclick=()=>void action(olderButton,status,async()=>{
-    if(!cursor)return;
-    const page=await api.olderChat(cursor);
+    const pending=streams.filter(stream=>stream.more&&stream.cursor);
+    for(const stream of pending)stream.paged=true;
+    const pages=await Promise.all(pending.map(stream=>api.olderChat(stream.kind,stream.cursor)));
     if(closed)return;
-    for(const row of page.messages)archive.set(row.id,row);
-    cursor=page.cursor;more=page.more;draw();
+    const previousHeight=scroller.scrollHeight,previousTop=scroller.scrollTop;
+    pending.forEach((stream,index)=>{
+      const page=pages[index];
+      for(const row of page.rows)stream.history.set(row.id,row);
+      stream.cursor=page.cursor;
+      stream.more=page.more;
+      stream.boundary=createdAt(page.rows.at(-1));
+    });
+    draw();
+    scroller.scrollTop=previousTop+scroller.scrollHeight-previousHeight;
   });
   list.onclick=event=>{
-    const button=event.target.closest('[data-strike]');
-    if(button)void action(button,status,async()=>{if(confirm('Apagar sua mensagem?'))await api.strike(button.dataset.strike);});
+    const button=event.target.closest('button');
+    if(button?.dataset.strike)void action(button,status,async()=>{if(confirm('Apagar sua mensagem?'))await api.strike(button.dataset.strike);});
+    if(button?.dataset.poll){
+      const row=entries(polls).get(button.dataset.poll);
+      if(row)openPoll(row,api,'chat',who,attach);
+    }
   };
   formAction(form,async data=>{
     const message=data.get('message').trim();
@@ -53,15 +75,29 @@ export function chatView(container,api,scroller,who,attach) {
     if(!closed)form.elements.message.focus({preventScroll:true});
   });
   const stopOwned=api.ownedMessages(value=>{owned=value;draw();},report);
-  const stopChat=api.chat((value,last,hasMore)=>{
+  const stopChat=streams.map(stream=>api.chat(stream.kind,(rows,cursor,more)=>{
     if(closed||!container.isConnected)return;
     const atBottom=scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<140;
-    if(archive.size)for(const row of head)archive.set(row.id,row);
-    else {cursor=last;more=hasMore;}
-    head=value;draw();
+    if(stream.paged){
+      for(const row of stream.head)stream.history.set(row.id,row);
+    }else{
+      stream.cursor=cursor;
+      stream.more=more;
+      stream.boundary=createdAt(rows.at(-1));
+    }
+    stream.head=rows;
+    stream.ready=true;
+    draw();
     if(atBottom)scroller.scrollTop=scroller.scrollHeight;
-  },report);
-  return ()=>{closed=true;stopOwned();stopChat();stopPolls();};
+  },error=>{stream.ready=true;report(error);draw();}));
+  document.addEventListener('visibilitychange',draw);
+  return ()=>{
+    closed=true;
+    clearTimeout(expiryTimer);
+    stopOwned();
+    stopChat.forEach(stop=>stop());
+    document.removeEventListener('visibilitychange',draw);
+  };
 }
 
 export function rankingView(container,api,who,uid,photos,scroller) {

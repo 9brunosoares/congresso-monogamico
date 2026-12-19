@@ -266,6 +266,22 @@ const {context} = require('./firebase-context.cjs');
   check('contagem em outra opção',{relative:poll,method:'update',before:question,data:{...nextQuestion,counts:{a:1,b:1}},mocks:pairedVote,allow:false});
   check('segunda resposta não altera agregado',{relative:poll,method:'update',before:question,data:nextQuestion,
     mocks:pairedVote.filter(m=>m.function!=='exists').concat(mock('exists',club+vote,true)),allow:false});
+  const cutoff=Date.parse(now)-48*60*60*1000;
+  function checkPollAge(scope,creation,allow) {
+    const path=scope==='chat'?chatPoll:poll, receipt=path+'/votes/caio-uid';
+    const before={...question,by:scope==='chat'?'':'caio',createdAt:new Date(creation).toISOString()};
+    const after={...before,counts:{b:1},total:1};
+    const mocks=[mock('get',club+path,{data:before}),mock('getAfter',club+path,{data:after}),
+      mock('getAfter',club+receipt,{data:{choice:'b'}}),mock('exists',club+receipt,false)];
+    const prefix=scope+' '+new Date(creation).toISOString();
+    check(prefix+' comprovante',{relative:receipt,data:{choice:'b'},mocks,allow});
+    check(prefix+' agregado',{relative:path,method:'update',before,data:after,mocks,allow});
+  }
+  checkPollAge('chat',cutoff+1,true);
+  checkPollAge('chat',cutoff,false);
+  checkPollAge('chat',cutoff-1,false);
+  checkPollAge('agenda',cutoff-1,true);
+  check('membro pode ler resultado de votação antiga',{relative:chatPoll,method:'get'});
   const eventId='proposta-p', converted={...staged,proposal:'p'}, closed={...question,event:eventId}, convertedPath='/events/'+eventId;
   const pairing=[
     mock('get',club+poll,{data:question}),mock('getAfter',club+poll,{data:closed}),

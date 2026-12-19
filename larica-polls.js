@@ -2,6 +2,11 @@ import {action,esc,formAction,panel,showError} from './larica-ui.js?v=20261209b'
 
 const letters=['a','b','c','d','e','f'];
 
+export function chatPollClosesAt(row) {
+  const created=row.createdAt?.toMillis();
+  return Number.isFinite(created)?created+48*60*60*1000:Infinity;
+}
+
 export function newPoll(api,scope,attach) {
   const agenda=scope==='agenda';
   const view=attach(panel(agenda?'Ver quem anima':'Abrir votação',`<form class="lc-form">
@@ -19,20 +24,26 @@ export function newPoll(api,scope,attach) {
   });
 }
 
-export function pollCard(row) {
-  return `<button class="lc-event lc-poll-card" type="button" data-poll="${esc(row.id)}">
-    <small>Votação aberta</small><b>${esc(row.question)}</b><span aria-hidden="true">↗</span>
+export function pollCard(row,scope,now=Date.now()) {
+  const ended=scope==='chat'&&now>=chatPollClosesAt(row);
+  return `<button class="lc-event lc-poll-card${ended?' is-ended':''}" type="button" data-poll="${esc(row.id)}">
+    <small>${ended?'Votação encerrada':'Votação aberta'}</small><b>${esc(row.question)}</b><span aria-hidden="true">↗</span>
   </button>`;
 }
 
 export function openPoll(row,api,scope,who,attach,convert) {
   const view=attach(panel(row.question,'<div data-choices>Carregando…</div><p role="status"></p>'));
   const target=view.dialog.querySelector('[data-choices]'),status=view.dialog.querySelector('[role=status]');
-  let poll,choice,voting=false,closed=false;
+  let poll,choice,timer,voting=false,closed=false;
   const report=error=>showError(status,error);
   function draw() {
+    clearTimeout(timer);
     if(closed||!poll||choice===undefined||voting)return;
-    const reveal=choice!==null||!!poll.event;
+    const deadline=scope==='chat'?chatPollClosesAt(poll):Infinity;
+    const remaining=deadline-Date.now();
+    const ended=remaining<=0;
+    if(!ended&&Number.isFinite(remaining))timer=setTimeout(draw,remaining+1);
+    const reveal=choice!==null||!!poll.event||ended;
     target.innerHTML=`<div class="lc-poll-options">${poll.choices.map((label,index)=>{
       const key=letters[index],count=poll.counts[key]||0;
       if(!reveal)return `<button type="button" data-choice="${key}">${esc(label)}</button>`;
@@ -40,6 +51,7 @@ export function openPoll(row,api,scope,who,attach,convert) {
         <span>${esc(label)}${choice===key?' <small>Seu voto</small>':''}</span><b>${count} ${count===1?'voto':'votos'}</b>
         <progress max="${poll.total||1}" value="${count}" aria-label="${esc(label)}"></progress></div>`;
     }).join('')}</div>
+    ${ended?'<p>Votação encerrada.</p>':''}
     ${reveal?`<p>${poll.total} ${poll.total===1?'voto registrado':'votos registrados'}</p>`:''}
     ${poll.event?'<p>Esta proposta virou um evento na Agenda.</p>':''}
     ${scope==='agenda'&&poll.by===who&&!poll.event?'<button class="lc-primary" type="button" data-convert>Transformar em evento</button>':''}`;
@@ -55,6 +67,7 @@ export function openPoll(row,api,scope,who,attach,convert) {
         const buttons=target.querySelectorAll('button');
         for(const option of buttons)option.disabled=true;
         try{await api.votePoll(scope,row.id,button.dataset.choice);}
+        catch(error){if(scope!=='chat'||Date.now()<chatPollClosesAt(poll))throw error;}
         finally{
           voting=false;
           for(const option of buttons)option.disabled=false;
@@ -63,7 +76,12 @@ export function openPoll(row,api,scope,who,attach,convert) {
       });
     }
   };
-  view.cleanup(()=>{closed=true;});
+  document.addEventListener('visibilitychange',draw);
+  view.cleanup(()=>{
+    closed=true;
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange',draw);
+  });
   view.cleanup(api.poll(scope,row.id,value=>{poll=value;draw();},report));
   view.cleanup(api.pollReceipt(scope,row.id,value=>{choice=value;draw();},report));
 }

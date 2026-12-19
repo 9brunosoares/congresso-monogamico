@@ -27,7 +27,8 @@ export function laricaData(who, uid) {
       if (auth.currentUser?.uid === uid) onValue(value);
     }, onError);
   }
-  const chatQuery = (...extra) => query(list('messages'), orderBy('createdAt','desc'), ...extra, limit(40));
+  const chatQuery = (kind,...extra) => query(kind==='polls'?list('votings','chat','polls'):list('messages'),
+    orderBy('createdAt','desc'), ...extra, limit(40));
   const ballot = ref('ballots', who), tally = ref('ranking', 'main');
 
   return {
@@ -150,13 +151,13 @@ export function laricaData(who, uid) {
       batch.set(ref('events',id,'locationPhotos',who),{image,updatedAt:serverTimestamp()});
       return batch.commit();
     },
-    chat(next,error) {
-      return watch(chatQuery(), snap=>next(records(snap),snap.docs.at(-1),snap.size===40),error);
+    chat(kind,next,error) {
+      return watch(chatQuery(kind), snap=>next(records(snap),snap.docs.at(-1),snap.size===40),error);
     },
-    async olderChat(cursor) {
+    async olderChat(kind,cursor) {
       user();
-      const result=await getDocs(chatQuery(startAfter(cursor)));
-      return {messages:records(result),cursor:result.docs.at(-1),more:result.size===40};
+      const result=await getDocs(chatQuery(kind,startAfter(cursor)));
+      return {rows:records(result),cursor:result.docs.at(-1),more:result.size===40};
     },
     ownedMessages(next,error) {
       return watch(list('chatReceipts',uid,'owned'),snap=>next(new Set(snap.docs.map(row=>row.id))),error);
