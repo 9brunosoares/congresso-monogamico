@@ -5,9 +5,11 @@ import {sortRanking} from './larica-ranking-sort.js?v=20261214d';
 
 export function chatView(container,api,scroller,who,attach) {
   container.innerHTML=`<h2>Chat anônimo</h2><button type="button" data-older hidden>Ver mensagens anteriores</button>
-    <ol class="lc-chat"></ol><div class="lc-actions">
-    <button type="button" data-new-poll>Abrir votação</button></div>
+    <ol class="lc-chat"></ol>
     <form class="lc-compose"><input name="message" aria-label="Mensagem anônima" autocomplete="off" required maxlength="280" placeholder="Manda a boa…">
+    <button class="lc-compose-poll" type="button" data-new-poll>
+      <span class="lc-poll-glyph" aria-hidden="true"><i></i><i></i><i></i></span>Enquete
+    </button>
     <button class="lc-primary" type="submit">Enviar</button><p role="status"></p></form>`;
   const list=container.querySelector('ol'), form=container.querySelector('form'), status=form.querySelector('[role=status]');
   const olderButton=container.querySelector('[data-older]');

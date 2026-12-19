@@ -303,8 +303,17 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-chat li.lc-chat-poll {width:min(100%,390px);max-width:100%;padding:0;background:none}
 .lc-chat .lc-chat-poll button {display:grid;font-size:inherit;margin:0;white-space:normal}
 .lc-chat .lc-poll-card.is-ended {background:#f1e9ef;border-color:#d7c8d8}
-.lc-compose {position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;background:var(--lc-page);padding:8px 0}
+.lc-compose {position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;background:var(--lc-page);padding:8px 0}
 .lc-compose p {grid-column:1/-1}
+.lc-page .lc-compose-poll {
+  display:grid;align-content:center;justify-items:center;gap:3px;min-width:44px;
+  padding:3px 4px;border:0;background:transparent;color:#694681;font-size:10px;line-height:1.15
+}
+.lc-compose-poll:hover,.lc-compose-poll:active {background:#efe4f2}
+.lc-poll-glyph {display:grid;gap:2px;width:17px}
+.lc-poll-glyph i {height:3px;width:13px;border-radius:3px;background:currentColor}
+.lc-poll-glyph i:nth-child(2) {width:17px}
+.lc-poll-glyph i:last-child {width:10px}
 .lc-page .lc-game {
   text-align:left;text-decoration:none;background:var(--lc-purple);color:#fff9eb;border:0;border-radius:14px;
   padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center
