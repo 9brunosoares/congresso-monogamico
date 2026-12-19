@@ -1,10 +1,12 @@
 import {validReportPhoto} from './report-photo.js';
-import {laricaData} from './larica-data.js?v=20261219a';
-import {plannerView} from './larica-agenda.js?v=20261219d';
+import {laricaData} from './larica-data.js?v=20261219g';
+import {plannerView} from './larica-agenda.js?v=20261219g';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261219c';
 import {gamesView} from './larica-games.js?v=20261212a';
-import {foundView} from './larica-found.js?v=20261210q';
+import {foundView} from './larica-found.js?v=20261219g';
+import {memoriesView} from './larica-memories.js?v=20261219g';
+import {mountFoundBadge} from './larica-found-badge.js?v=20261219g';
 import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261214b';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
 
@@ -34,6 +36,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
       <div class="lc-top-actions">
         <button class="lc-found-shortcut" type="button" data-open-section="found" aria-label="Achados e Perdidos" title="Achados e Perdidos">
           <span class="lc-found-disc" aria-hidden="true"><span class="lc-found-box"></span><span class="lc-found-lens"></span></span>
+          <span class="lc-found-badge" data-found-badge aria-hidden="true" hidden></span>
         </button>
         <button type="button" class="lc-profile" aria-label="Meu perfil" data-profile>${picture(who)} <span>${esc(name(who))}</span></button>
       </div>
@@ -46,6 +49,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
     </div>`;
   const page=root.querySelector('.lc-page'),main=root.querySelector('.lc-main'),profile=root.querySelector('[data-profile]');
   const scroller=root.querySelector('.lc-scroll');
+  const foundBadge=mountFoundBadge(root.querySelector('.lc-found-shortcut'),api,uid);
   function attach(view) {
     dialogs.add(view);
     view.dialog.addEventListener('close',()=>dialogs.delete(view),{once:true});
@@ -67,6 +71,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
     if(section===activeSection&&!viewFailed&&(section!=='games'||!main.querySelector('.lc-playroom')))return;
     if(main.contains(document.activeElement))document.activeElement.blur();
     releaseView();
+    foundBadge.show(false);
     const content=document.createElement('div');
     main.replaceChildren(content);
     scroller.scrollTop=0;
@@ -74,7 +79,8 @@ export function mountLarica(root,{who,uid,onLogout}) {
       home:()=>plannerView(content,api,who,photos,attach,'home'),
       agenda:()=>plannerView(content,api,who,photos,attach,'agenda'),
       chat:()=>chatView(content,api,scroller,who,attach),
-      found:()=>foundView(content,api,who,attach),
+      found:()=>foundView(content,api,who,attach,()=>{if(content.isConnected)foundBadge.show(true);}),
+      memories:()=>memoriesView(content,api,who,attach),
       finance:()=>financeView(content,api,who,attach),
       ranking:()=>rankingView(content,api,who,uid,photos,scroller),
       games:()=>gamesView(content,api,who,scroller),
@@ -90,7 +96,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
     } catch(error) {
       viewFailed=true;
       console.error(error);
-      const label=navigation.find(([id])=>id===section)?.[1]||'Achados e Perdidos';
+      const label=navigation.find(([id])=>id===section)?.[1]||(section==='memories'?'Memórias do Larica':'Achados e Perdidos');
       content.innerHTML=`<h2>${esc(label)}</h2><p role="alert">Não foi possível abrir esta tela.</p>
         <button class="lc-primary" type="button">Tentar novamente</button>`;
       content.querySelector('button').onclick=()=>activate(section);
@@ -111,7 +117,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
     if(!section)return;
     activate(section);
     const destination=root.querySelector('[aria-current="page"]')||main.querySelector('h2');
-    if(section==='found')destination?.setAttribute('tabindex','-1');
+    if(destination?.matches('h2'))destination.setAttribute('tabindex','-1');
     destination?.focus({preventScroll:true});
   });
   profile.onclick=()=>attach(openProfile(api,who,onLogout));
@@ -135,6 +141,6 @@ export function mountLarica(root,{who,uid,onLogout}) {
     viewport?.removeEventListener('scroll',fitViewport);
     window.removeEventListener('pageshow',fitViewport);
     document.removeEventListener('visibilitychange',fitViewport);
-    releaseView();stopQuiz();stopPhotos();for(const view of dialogs)view.close();root.replaceChildren();
+    releaseView();stopQuiz();stopPhotos();foundBadge.close();for(const view of dialogs)view.close();root.replaceChildren();
   }};
 }

@@ -50,7 +50,7 @@ function openFound(item,api,who,attach,loadPhoto) {
   };
 }
 
-export function foundView(container,api,who,attach) {
+export function foundView(container,api,who,attach,onViewed=()=>{}) {
   container.innerHTML=`<button class="lc-found-back" type="button" data-open-section="home">← Início</button>
     <h2>Achados e Perdidos</h2>
     <p>Reconheceu um objeto? Abra o protocolo e avise quem encontrou.</p>
@@ -106,7 +106,7 @@ export function foundView(container,api,who,attach) {
     const item=items.find(row=>row.id===id);
     if(item)openFound(item,api,who,attach,loadPhoto);
   };
-  const stop=api.foundItems(rows=>{
+  const stop=api.foundItems((rows,confirmed=true)=>{
     observer?.disconnect();
     const historyOpen=list.querySelector('.lc-found-history')?.open;
     items=rows;
@@ -116,6 +116,7 @@ export function foundView(container,api,who,attach) {
     for(const slot of list.querySelectorAll('[data-found-thumb]')){
       if(observer)observer.observe(slot);else fillThumbnail(slot);
     }
+    if(confirmed)onViewed();
   },error=>{list.textContent='';showError(status,error);});
   return ()=>{observer?.disconnect();stop();};
 }

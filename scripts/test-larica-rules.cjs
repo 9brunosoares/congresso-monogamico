@@ -312,6 +312,36 @@ const {context} = require('./firebase-context.cjs');
   check('membro não dá baixa no item de terceiro',{who:'thiaga',relative:itemPath,method:'update',before:claimed,data:{...claimed,returned:true},allow:false});
   check('objeto devolvido não pode ser reaberto',{relative:itemPath,method:'update',before:{...claimed,returned:true},data:claimed,allow:false});
 
+
+  const memoryPath='/memories/momento',memoryPhotoPath=memoryPath+'/photo/main';
+  const memory={by:'caio',title:'Noite no clube',caption:'A primeira festa do ano',date:'2026-01-14',createdAt:now};
+  const memoryRecord=mock('get',club+memoryPath,{data:memory});
+  const memoryAfter=mock('getAfter',club+memoryPath,{data:memory});
+  const memoryImage={image,updatedAt:now};
+  const newMemoryMocks=[mock('exists',club+memoryPhotoPath,false),mock('existsAfter',club+memoryPhotoPath,true)];
+  const newMemoryPhotoMocks=[mock('exists',club+memoryPath,false),memoryAfter];
+  check('membro abre a ficha da memória',{relative:memoryPath,method:'get',before:memory});
+  check('membro abre a foto da memória',{relative:memoryPhotoPath,method:'get',before:memoryImage});
+  for(const who of ['sadano',null]){
+    check('ficha da memória bloqueada a quem está fora do clube',{who,relative:memoryPath,method:'get',before:memory,allow:false});
+    check('foto da memória bloqueada a quem está fora do clube',{who,relative:memoryPhotoPath,method:'get',before:memoryImage,allow:false});
+  }
+  check('cria memória com foto no mesmo lote',{relative:memoryPath,data:memory,mocks:newMemoryMocks});
+  check('cria memória sem informar a data do momento',{relative:memoryPath,data:{...memory,date:''},mocks:newMemoryMocks});
+  for(const bad of [{by:'igor'},{title:''},{caption:''},{caption:'x'.repeat(601)},{createdAt:prior},{url:'https://example.com'}]){
+    check('memória inválida '+Object.keys(bad)[0],{relative:memoryPath,data:{...memory,...bad},mocks:newMemoryMocks,allow:false});
+  }
+  check('ficha sem foto é recusada',{relative:memoryPath,data:memory,mocks:[mock('exists',club+memoryPhotoPath,false),mock('existsAfter',club+memoryPhotoPath,false)],allow:false});
+  check('anexa foto na criação da própria memória',{relative:memoryPhotoPath,data:memoryImage,mocks:newMemoryPhotoMocks});
+  check('anexo com SVG é recusado',{relative:memoryPhotoPath,data:{image:'data:image/svg+xml;base64,abcd',updatedAt:now},mocks:newMemoryPhotoMocks,allow:false});
+  check('terceiro não anexa foto',{who:'igor',relative:memoryPhotoPath,data:memoryImage,mocks:newMemoryPhotoMocks,allow:false});
+  check('não altera ficha existente',{relative:memoryPath,method:'update',before:memory,data:{...memory,title:'Outro título'},allow:false});
+  check('autor apaga ficha e foto juntas',{relative:memoryPath,method:'delete',before:memory,mocks:[mock('existsAfter',club+memoryPhotoPath,false)]});
+  check('autor não apaga ficha mantendo foto',{relative:memoryPath,method:'delete',before:memory,mocks:[mock('existsAfter',club+memoryPhotoPath,true)],allow:false});
+  check('autor apaga foto e ficha juntas',{relative:memoryPhotoPath,method:'delete',before:memoryImage,mocks:[memoryRecord,mock('existsAfter',club+memoryPath,false)]});
+  check('terceiro não apaga ficha',{who:'igor',relative:memoryPath,method:'delete',before:memory,mocks:[mock('existsAfter',club+memoryPhotoPath,false)],allow:false});
+  check('terceiro não apaga foto',{who:'igor',relative:memoryPhotoPath,method:'delete',before:memoryImage,mocks:[memoryRecord,mock('existsAfter',club+memoryPath,false)],allow:false});
+
   const c=await context();
   try {
     const {Client}=require(path.join(c.root,'lib/apiv2.js'));

@@ -1126,6 +1126,31 @@ service cloud.firestore {
     allow list: if isClubMember();
     allow create, update: if (isClubMember() || isMember()) && id == personId() && image(request.resource.data);
    }
+   // memories/{id} guarda título, legenda, data opcional, autor e hora de publicação.
+   // memories/{id}/photo/main guarda o JPEG. A foto e a ficha são criadas e removidas juntas.
+   match /memories/{id} {
+    function entryPath() { return /databases/$(database)/documents/larica/club/memories/$(id); }
+    function photoPath() { return /databases/$(database)/documents/larica/club/memories/$(id)/photo/main; }
+    function validMemory(d) {
+     return only(d,['title','caption','date','by','createdAt'])
+      && text(d.title,80) && text(d.caption,600) && d.date is string
+      && (d.date == '' || d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'))
+      && d.by == personId() && d.createdAt == request.time;
+    }
+    allow get: if isClubMember();
+    allow list: if isClubMember() && request.query.limit <= 16;
+    allow create: if isClubMember() && validMemory(request.resource.data)
+     && !exists(photoPath()) && existsAfter(photoPath());
+    allow delete: if isClubMember() && resource.data.by == personId() && !existsAfter(photoPath());
+
+    match /photo/main {
+     allow get: if isClubMember();
+     allow create: if isClubMember() && image(request.resource.data) && !exists(entryPath())
+      && getAfter(entryPath()).data.by == personId()
+      && getAfter(entryPath()).data.createdAt == request.time;
+     allow delete: if isClubMember() && get(entryPath()).data.by == personId() && !existsAfter(entryPath());
+    }
+   }
    function eventPath(id) { return /databases/$(database)/documents/larica/club/events/$(id); }
    function floorPath(id) { return /databases/$(database)/documents/larica/club/events/$(id)/maps/floor; }
    function locationPath(id,person) { return /databases/$(database)/documents/larica/club/events/$(id)/locations/$(person); }

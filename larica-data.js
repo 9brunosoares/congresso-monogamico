@@ -21,9 +21,9 @@ export function laricaData(who, uid) {
     user();
     if (!navigator.onLine) throw Error('Conecte-se à internet para salvar.');
   }
-  function watch(target, onValue, onError) {
+  function watch(target, onValue, onError, options={}) {
     user();
-    return onSnapshot(target, value => {
+    return onSnapshot(target, options, value => {
       if (auth.currentUser?.uid === uid) onValue(value);
     }, onError);
   }
@@ -105,8 +105,38 @@ export function laricaData(who, uid) {
       batch.update(ref('votings',scope,'polls',id),{['counts.'+choice]:increment(1),total:increment(1)});
       return batch.commit();
     },
+    async memories(cursor) {
+      user();
+      const pageSize=16;
+      const constraints=[orderBy('createdAt','desc')];
+      if(cursor)constraints.push(startAfter(cursor));
+      const page=await getDocs(query(list('memories'),...constraints,limit(pageSize)));
+      return {rows:records(page),cursor:page.size===pageSize?page.docs.at(-1):null};
+    },
+    async memoryPhoto(id) {
+      user();
+      return (await getDocFromServer(ref('memories',id,'photo','main'))).data()?.image;
+    },
+    async addMemory({title,caption,date,image}) {
+      online();
+      const entry=doc(list('memories'));
+      const batch=writeBatch(db);
+      batch.set(entry,{title,caption,date,by:who,createdAt:serverTimestamp()});
+      batch.set(ref('memories',entry.id,'photo','main'),{image,updatedAt:serverTimestamp()});
+      await batch.commit();
+      return entry.id;
+    },
+    removeMemory(id) {
+      online();
+      const batch=writeBatch(db);
+      batch.delete(ref('memories',id));
+      batch.delete(ref('memories',id,'photo','main'));
+      return batch.commit();
+    },
     foundItems(next,error) {
-      return watch(query(list('foundItems'),orderBy('createdAt','desc')),snap=>next(records(snap)),error);
+      return watch(query(list('foundItems'),orderBy('createdAt','desc')),
+        snap=>next(records(snap),!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites),
+        error,{includeMetadataChanges:true});
     },
     foundItem(id,next,error) {
       return watch(ref('foundItems',id),snap=>next(snap.data()),error);

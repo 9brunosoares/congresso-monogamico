@@ -24,6 +24,11 @@ export function homeMarkup(events,now,eventCard,proposal) {
         <button class="lc-ticket-link" type="button" data-open-section="agenda">Abrir agenda <span aria-hidden="true">↗</span></button>
       </div>
     </div>
+    <button type="button" class="lc-memory-entry" data-open-section="memories">
+      <span class="lc-memory-stack" aria-hidden="true"></span>
+      <span><b>Memórias do Larica</b><small>Nosso álbum de fotos favoritas</small></span>
+      <span aria-hidden="true">↗</span>
+    </button>
     ${queue.length?`<section class="lc-home-queue"><h3>Em seguida</h3>${queue.map(event=>eventCard(event,event.allDay?allDayLabel(event):eventTime.format(event.start))).join('')}</section>`:''}
     ${proposal?`<div class="lc-home-notices">${pollCard(proposal)}</div>`:''}
     <div class="lc-home-links">
