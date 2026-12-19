@@ -1,5 +1,6 @@
 import {action,esc,eventTime,name,panel,showError} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto,validReportPhoto} from './report-photo.js';
+import {openMemoryCamera} from './larica-camera.js?v=20261219h';
 
 const momentDate=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'UTC'});
 
@@ -18,7 +19,6 @@ function openUpload(api,attach,onSaved) {
       <button type="button" data-pick-image>Escolher foto</button>
       <button type="button" data-take-image>Abrir câmera</button>
       <input type="file" data-image-library accept="image/*" hidden>
-      <input type="file" data-image-camera accept="image/*" capture="environment" hidden>
     </div>
     <img class="lc-memory-preview" alt="Prévia da foto" hidden>
     <label>Título<input name="title" maxlength="80" placeholder="Como vocês lembram desse dia?" required></label>
@@ -32,33 +32,36 @@ function openUpload(api,attach,onSaved) {
   const preview=form.querySelector('img');
   const submit=form.querySelector('[type=submit]');
   const library=form.querySelector('[data-image-library]');
-  const camera=form.querySelector('[data-image-camera]');
   const pickers=[...form.querySelectorAll('.lc-memory-pickers button')];
   let selected='',selection=0;
   pickers[0].onclick=()=>library.click();
-  pickers[1].onclick=()=>camera.click();
-  async function select(event) {
-    const file=event.target.files[0];
-    event.target.value='';
+  function select(photo) {
+    if(!view.dialog.open)return;
+    selection++;
+    selected=photo;
+    preview.src=photo;
+    preview.hidden=false;
+    submit.disabled=false;
+    status.textContent='';
+  }
+  pickers[1].onclick=()=>openMemoryCamera(attach,select);
+  library.onchange=async()=>{
+    const file=library.files[0];
+    library.value='';
     if(!file)return;
     const version=++selection;
-    selected='';
     submit.disabled=true;
-    preview.hidden=true;
     status.textContent='Preparando a foto…';
     try {
       const photo=await prepareReportPhoto(file);
-      if(selection!==version||!view.dialog.open)return;
-      selected=photo;
-      preview.src=photo;
-      preview.hidden=false;
-      submit.disabled=false;
-      status.textContent='';
+      if(selection===version)select(photo);
     } catch(error) {
-      if(selection===version&&view.dialog.open)showError(status,error);
+      if(selection===version&&view.dialog.open){
+        submit.disabled=!selected;
+        showError(status,error);
+      }
     }
-  }
-  library.onchange=camera.onchange=select;
+  };
   form.onsubmit=event=>{
     event.preventDefault();
     if(!selected||submit.disabled)return;
