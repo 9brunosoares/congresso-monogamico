@@ -1,6 +1,6 @@
 import {validReportPhoto} from './report-photo.js';
 import {laricaData} from './larica-data.js?v=20261219g';
-import {plannerView} from './larica-agenda.js?v=20261219i';
+import {plannerView} from './larica-agenda.js?v=20261219l';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261219c';
 import {gamesView} from './larica-games.js?v=20261219k';

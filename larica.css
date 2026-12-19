@@ -346,9 +346,17 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-chat-delete i::before,.lc-chat-delete i::after {content:"";position:absolute;background:currentColor;border-radius:1px}
 .lc-chat-delete i::before {width:13px;height:1.4px;top:-2px;left:50%;translate:-50%}
 .lc-chat-delete i::after {width:5px;height:1.4px;top:-5px;left:50%;translate:-50%}
-.lc-chat li.lc-chat-poll {width:min(100%,390px);max-width:100%;padding:0;background:none}
-.lc-chat .lc-chat-poll button {display:grid;font-size:inherit;margin:0;white-space:normal}
-.lc-chat .lc-poll-card.is-ended {background:#27222d;border-color:#514559}
+.lc-chat li.lc-chat-poll {width:auto;max-width:90%;padding:0;background:none}
+.lc-page .lc-chat .lc-chat-poll button {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:auto;
+  min-width:0;margin:0;padding:9px 12px;border:1px solid #675573;
+  border-radius:17px 17px 17px 4px;background:#392e45;text-align:left;
+  font-size:inherit;line-height:1.4;white-space:normal
+}
+.lc-chat .lc-chat-poll button small {grid-column:1/-1;color:var(--lc-purple);font-size:12px;line-height:1.2}
+.lc-chat .lc-chat-poll button b {font-size:inherit;line-height:inherit;font-weight:600;overflow-wrap:anywhere}
+.lc-chat .lc-chat-poll button span {align-self:center}
+.lc-page .lc-chat .lc-poll-card.is-ended {background:#392e45;border-color:#675573}
 .lc-compose {position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;background:var(--lc-page);padding:8px 0}
 .lc-compose p {grid-column:1/-1}
 .lc-page .lc-compose-poll {

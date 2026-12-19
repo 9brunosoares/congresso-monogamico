@@ -24,6 +24,7 @@ export function homeMarkup(events,now,eventCard,proposal) {
         <button class="lc-ticket-link" type="button" data-open-section="agenda">Abrir agenda <span aria-hidden="true">↗</span></button>
       </div>
     </div>
+    <div data-home-chat-board></div>
     <button type="button" class="lc-memory-entry" data-open-section="memories">
       <span class="lc-memory-stack" aria-hidden="true"></span>
       <span><b>Memórias</b><small>Nosso álbum de fotos favoritas</small></span>
