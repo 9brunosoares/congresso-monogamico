@@ -1,16 +1,20 @@
 import {memberLink} from './larica-member.js?v=20261219m';
-import {action,esc,eventTime,formAction,name,panel,showError} from './larica-ui.js?v=20261209b';
+import {action,esc,eventTime,formAction,panel,showError} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto,validReportPhoto} from './report-photo.js';
 
 // The app's sequence began at 1 after historical protocol 161.
 const protocol=item=>'LSC-'+String(item.legacy===true?item.number:item.number+161).padStart(3,'0');
 
 function foundCard(item) {
-  const state=item.returned?'Devolvido':item.claim?'Reconhecido':'Aguardando dono';
+  const state=item.returned?'returned':item.claim?'claimed':'unclaimed';
+  const [mark,label]={
+    returned:['✓','Devolvido'],claimed:['◷','Aguardando retirada'],unclaimed:['●','Aguardando dono'],
+  }[state];
   return `<button class="lc-event lc-found-card${item.hasPhoto?' lc-found-card--photo':''}" type="button" data-found="${esc(item.id)}">
     ${item.hasPhoto?'<span class="lc-found-thumb" data-found-thumb aria-hidden="true"></span>':''}
     <small>Protocolo · ${esc(protocol(item))}</small><b>${esc(item.title)}</b>
-    <span>${item.legacy===true?'':esc(item.place)+' · '}${state}</span><span aria-hidden="true">↗</span>
+    <span class="lc-found-meta">${item.legacy===true?'':`<span>${esc(item.place)}</span>`}
+      <span class="lc-found-state lc-found-state--${state}"><i aria-hidden="true">${mark}</i> ${label}</span></span><span aria-hidden="true">↗</span>
   </button>`;
 }
 
@@ -48,7 +52,9 @@ function openFound(item,api,who,attach,loadPhoto) {
     if(!button||!current)return;
     if(button.hasAttribute('data-returned')){
       if(confirm('Marcar este objeto como devolvido?'))void action(button,status,()=>api.returnFoundItem(item.id));
-    } else void action(button,status,()=>api.claimFoundItem(item.id,button.hasAttribute('data-claim')));
+    } else if(button.matches('[data-claim],[data-unclaim]')){
+      void action(button,status,()=>api.claimFoundItem(item.id,button.hasAttribute('data-claim')));
+    }
   };
 }
 
@@ -57,10 +63,15 @@ export function foundView(container,api,who,attach,onViewed=()=>{}) {
     <h2>Achados e Perdidos</h2>
     <p>Reconheceu um objeto? Abra o protocolo e avise quem encontrou.</p>
     <button class="lc-primary" type="button" data-register-found>Registrar objeto</button>
+    <div class="lc-found-switch" role="group" aria-label="Filtrar objetos" hidden>
+      <button type="button" data-found-tab="available" aria-pressed="true">Sem dono</button>
+      <button type="button" data-found-tab="history" aria-pressed="false">Histórico</button>
+    </div>
     <p role="status"></p><div data-found-list>Carregando…</div>`;
   const list=container.querySelector('[data-found-list]'),status=container.querySelector('[role=status]');
+  const switcher=container.querySelector('.lc-found-switch');
   const photos=new Map();
-  let items=[];
+  let items=[],tab='available';
   function loadPhoto(id) {
     if(!photos.has(id)){
       photos.set(id,api.foundPhoto(id).then(image=>{
@@ -108,17 +119,36 @@ export function foundView(container,api,who,attach,onViewed=()=>{}) {
     const item=items.find(row=>row.id===id);
     if(item)openFound(item,api,who,attach,loadPhoto);
   };
-  const stop=api.foundItems((rows,confirmed=true)=>{
+  function draw() {
     observer?.disconnect();
-    const historyOpen=list.querySelector('.lc-found-history')?.open;
-    items=rows;
-    const available=rows.filter(row=>!row.returned),returned=rows.filter(row=>row.returned);
-    list.innerHTML=(available.length?available.map(row=>foundCard(row)).join(''):'<p class="lc-empty">Nenhum objeto aguardando retirada.</p>')
-      +(returned.length?`<details class="lc-found-history" ${historyOpen?'open':''}><summary>Devolvidos (${returned.length})</summary>${returned.map(row=>foundCard(row)).join('')}</details>`:'');
+    const available=items.filter(row=>!row.returned&&!row.claim);
+    const claimed=items.filter(row=>!row.returned&&row.claim);
+    const returned=items.filter(row=>row.returned);
+    for(const button of switcher.querySelectorAll('button')){
+      const primary=button.dataset.foundTab==='available';
+      button.setAttribute('aria-pressed',String(button.dataset.foundTab===tab));
+      button.textContent=primary?`Sem dono (${available.length})`:`Histórico (${claimed.length+returned.length})`;
+    }
+    const group=(title,rows)=>rows.length?`<section><h3>${title}</h3>${rows.map(foundCard).join('')}</section>`:'';
+    list.innerHTML=tab==='available'
+      ?available.map(foundCard).join('')||'<p class="lc-empty">Nenhum objeto aguardando dono.</p>'
+      :group('Aguardando retirada',claimed)+group('Devolvidos',returned)||'<p class="lc-empty">Nenhum objeto reconhecido ou devolvido.</p>';
     for(const slot of list.querySelectorAll('[data-found-thumb]')){
       if(observer)observer.observe(slot);else fillThumbnail(slot);
     }
+  }
+  switcher.onclick=event=>{
+    const next=event.target.closest('[data-found-tab]')?.dataset.foundTab;
+    if(!next||next===tab)return;
+    tab=next;
+    draw();
+  };
+  const stop=api.foundItems((rows,confirmed=true)=>{
+    items=rows;
+    switcher.hidden=false;
+    status.textContent='';
+    draw();
     if(confirmed)onViewed();
-  },error=>{list.textContent='';showError(status,error);});
+  },error=>{switcher.hidden=true;list.textContent='';showError(status,error);});
   return ()=>{observer?.disconnect();stop();};
 }

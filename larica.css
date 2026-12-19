@@ -159,7 +159,23 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-home-notices {display:grid;gap:8px}
 .lc-home-notices .lc-event {margin:0}
 .lc-found-back {margin-bottom:16px}
-.lc-found-history {margin-top:20px}
+.lc-found-switch {
+  display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 12px;
+  padding:4px;background:#201a26;border:1px solid var(--lc-line);border-radius:12px
+}
+.lc-found-switch[hidden] {display:none}
+.lc-page .lc-found-switch button {flex:1 1 auto;border:0;background:none;color:var(--lc-purple)}
+.lc-page .lc-found-switch button[aria-pressed=true] {background:#41324e;color:var(--lc-paper)}
+.lc-found-meta {display:flex;gap:5px 9px;align-items:center;flex-wrap:wrap;font-size:13px}
+.lc-found-state {
+  display:inline-flex;gap:4px;align-items:center;padding:2px 7px;border-radius:10px;
+  font-size:12px;font-weight:700
+}
+.lc-found-state i {font-style:normal}
+.lc-found-state--unclaimed {background:#33463b;color:#c9eed8}
+.lc-found-state--claimed {background:#483721;color:#ffe1a1}
+.lc-found-state--returned {background:#342c40;color:#e0c9fb}
+[data-found-list] section {margin-top:16px}
 .lc-protocol {font-family:var(--f-mono);color:var(--lc-purple);letter-spacing:.06em}
 .lc-found-photo {width:min(100%,340px);margin-inline:auto;background:#e9dfcb;border-radius:10px}
 .lc-poll-options {display:grid;gap:8px}
@@ -169,7 +185,7 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-poll-option progress {width:100%;height:10px;grid-column:1/-1;accent-color:var(--lc-purple)}
 .lc-stage-rsvp {margin-bottom:16px}
 [data-chat-polls]:not(:empty) {margin-bottom:14px}
-[data-chat-polls] summary,.lc-found-history summary {cursor:pointer;color:var(--lc-purple);font-weight:700}
+[data-chat-polls] summary {cursor:pointer;color:var(--lc-purple);font-weight:700}
 .lc-calendar {padding:12px 8px 8px;border:1px solid var(--lc-line);border-radius:16px;background:var(--lc-surface);margin-top:14px}
 .lc-calendar-nav {display:grid;grid-template-columns:44px 1fr 44px;justify-items:center;align-items:center;padding:0 2px}
 .lc-calendar-nav [data-month] {width:44px;font-size:25px;padding:0;color:var(--lc-purple)}
