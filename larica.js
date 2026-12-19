@@ -1,3 +1,4 @@
+import {validReportPhoto} from './report-photo.js';
 import {laricaData} from './larica-data.js?v=20261219a';
 import {plannerView} from './larica-agenda.js?v=20261219d';
 import {financeView} from './larica-finance.js?v=20261209b';
@@ -51,7 +52,10 @@ export function mountLarica(root,{who,uid,onLogout}) {
     return view;
   }
   const stopPhotos=api.profiles(value=>{
-    Object.assign(photos,value);
+    const {'club-night':cover,...members}=value;
+    if(validReportPhoto(cover))page.style.setProperty('--lc-cover',`url("${cover}")`);
+    else page.style.removeProperty('--lc-cover');
+    Object.assign(photos,members);
     profile.innerHTML=`${picture(who,photos[who])} <span>${esc(name(who))}</span>`;
   },error=>showError(root.querySelector('[data-shell-status]'),error));
   function releaseView() {

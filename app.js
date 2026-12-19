@@ -238,7 +238,7 @@ function viewLogin(){
   let sel=loginPerson;
   let resetPin=false;
   const larica=clubOn(), provisioned=larica&&NEW_PEOPLE.some(person=>person.id===sel);
-  const enterLabel=larica?'Entrar na Larica':'Entrar no congresso';
+  const enterLabel=larica?'Entrar no Larica':'Entrar no congresso';
   $('#root').innerHTML=`<div class="app"><form class="login" id="loginForm">
     ${larica?`<div class="lc-entry">
       <img class="lc-mark" src="assets/larica/club-mark-192.png" width="44" height="44" alt="">
@@ -914,12 +914,12 @@ function renderClub(){
  if(!uid)return;
  clubLoading=true;
  $('#root').innerHTML=laricaBoot('Abrindo…');
- import('./larica.js?v=20261219d').then(({mountLarica})=>{
+ import('./larica.js?v=20261219e').then(({mountLarica})=>{
   if(S.uid!==uid||S.me!==who)return;
   clubScreen=mountLarica($('#root'),{who,uid,onLogout:backend.logout});
  }).catch(error=>{
   if(S.uid!==uid)return;
-  $('#root').innerHTML=laricaBoot('Não foi possível abrir a Larica.',true);
+  $('#root').innerHTML=laricaBoot('Não foi possível abrir o Larica.',true);
   $('#retry').onclick=renderClub;
   console.error(error);
  }).finally(()=>{clubLoading=false;if(S.uid!==uid)render();});
@@ -927,7 +927,7 @@ function renderClub(){
 async function showArchiveProfile(){
  const {uid,me:who}=S;
  if(!uid||archiveProfile?.dialog.open)return;
- const {openProfile,laricaData}=await import('./larica.js?v=20261219d');
+ const {openProfile,laricaData}=await import('./larica.js?v=20261219e');
  if(S.uid===uid&&!archiveProfile?.dialog.open)archiveProfile=openProfile(laricaData(who,uid),who,backend.logout);
 }
 function render(){
