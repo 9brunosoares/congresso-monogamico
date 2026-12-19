@@ -1,5 +1,5 @@
 import {laricaData} from './larica-data.js?v=20261219a';
-import {plannerView} from './larica-agenda.js?v=20261214c';
+import {plannerView} from './larica-agenda.js?v=20261219d';
 import {financeView} from './larica-finance.js?v=20261209b';
 import {chatView,rankingView} from './larica-social.js?v=20261219c';
 import {gamesView} from './larica-games.js?v=20261212a';
@@ -11,6 +11,15 @@ export {openProfile};
 export {laricaData};
 
 const navigation = [['home','Início'],['agenda','Agenda'],['chat','Chat'],['games','Jogos'],['finance','Racha Conta'],['ranking','Ranking']];
+
+const navPaths={
+  home:'M3 10 12 3l9 7v10H3z M9 20v-7h6v7',
+  agenda:'M3 6h18v15H3z M3 10h18 M8 3v5 M16 3v5 M8 15h2 M14 15h2',
+  chat:'M3 5Q3 3 6 3h12q3 0 3 3v9q0 3-3 3h-8l-6 4v-5q-1-1-1-3z M8 9h8 M8 13h5',
+  games:'M8 6h8q4 0 5 6l1 6q-1 4-6-2H8q-5 6-6 2l1-6q1-6 5-6z M6 11h4 M8 9v4 M15 12h.3 M18 10h.3',
+  finance:'M20 9V6H5q-3 0-2 4v9h17v-5 M5 6l12-4v4 M21 10h-6a2 2 0 0 0 0 4h6z',
+  ranking:'M8 21V4h8v17 M8 10H3v11h18v-7h-5'
+};
 
 export function mountLarica(root,{who,uid,onLogout}) {
   const api=laricaData(who,uid), dialogs=new Set(), photos={};
@@ -30,7 +39,9 @@ export function mountLarica(root,{who,uid,onLogout}) {
       </header><p class="lc-error" role="status" data-shell-status></p>
       <main class="lc-main"></main>
     </div>
-    <nav class="lc-nav" aria-label="Seções da Larica">${navigation.map(([id,label])=>`<button type="button" data-lc-nav="${id}">${label}</button>`).join('')}</nav>
+    <nav class="lc-nav" aria-label="Seções do Larica Social Club">${navigation.map(([id,label])=>`<button type="button" data-lc-nav="${id}" aria-label="${label}">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="${navPaths[id]}"/></svg>
+      ${id==='finance'?'Contas':label}</button>`).join('')}</nav>
     </div>`;
   const page=root.querySelector('.lc-page'),main=root.querySelector('.lc-main'),profile=root.querySelector('[data-profile]');
   const scroller=root.querySelector('.lc-scroll');
@@ -83,7 +94,13 @@ export function mountLarica(root,{who,uid,onLogout}) {
   }
   root.querySelector('.lc-nav').onclick=event=>{
     const button=event.target.closest('[data-lc-nav]');
-    if(button)activate(button.dataset.lcNav);
+    if(!button)return;
+    const section=button.dataset.lcNav;
+    if(section===activeSection&&!viewFailed&&!main.querySelector('.lc-playroom')){
+      scroller.scrollTop=section==='chat'?scroller.scrollHeight:0;
+      return;
+    }
+    activate(section);
   };
   page.addEventListener('click',event=>{
     const section=event.target.closest('[data-open-section]')?.dataset.openSection;

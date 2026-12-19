@@ -7,10 +7,10 @@ function panel(title,caption,kind,rows,photos) {
   return `<section class="lc-chat-side lc-chat-side--${kind}" aria-label="${title}, ${caption}">
     <div class="lc-chat-side-head">
       <div><h3>${title}</h3><p>${caption}</p></div>
-      <span class="lc-chat-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="lc-chat-signal" aria-hidden="true"></span>
     </div>
-    <ol>${rows.map(({id,total})=>`<li>
-      <span class="lc-chat-portrait">${picture(id,photos[id])}</span>
+    <ol>${rows.map(({id,total},index)=>`<li>
+      <span class="lc-chat-portrait">${picture(id,photos[id])}<small aria-hidden="true">${index+1}</small></span>
       <b>${esc(name(id))}</b><span><strong>${count.format(total)}</strong> <span class="lc-chat-unit">mensagens</span></span>
     </li>`).join('')}</ol>
   </section>`;
