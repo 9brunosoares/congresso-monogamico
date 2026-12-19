@@ -299,7 +299,20 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-chat {list-style:none;padding:0;margin:16px 0;display:grid;gap:9px}
 .lc-chat li {justify-self:start;max-width:90%;background:#ede0f2;padding:9px 12px;border-radius:12px;overflow-wrap:anywhere;white-space:pre-wrap}
 .lc-chat li.lc-mine {justify-self:end;background:#ffed8a}
-.lc-chat li button {font-size:12px;display:block;margin-top:6px}
+.lc-chat .lc-mine:has(>.lc-chat-delete) {display:flex;align-items:center;gap:4px;padding:3px 3px 3px 12px}
+.lc-chat .lc-mine>span {min-width:0}
+.lc-page .lc-chat-delete {
+  flex:none;display:grid;place-items:center;width:28px;height:28px;min-height:0;
+  padding:0;border:0;border-radius:7px;color:#6a5235;background:transparent
+}
+.lc-page .lc-chat-delete:hover,.lc-page .lc-chat-delete:focus-visible {background:#fff9eb85}
+.lc-chat-delete i {
+  position:relative;display:block;width:9px;height:9px;margin-top:4px;border:1.4px solid currentColor;
+  border-top:0;border-radius:0 0 2px 2px
+}
+.lc-chat-delete i::before,.lc-chat-delete i::after {content:"";position:absolute;background:currentColor;border-radius:1px}
+.lc-chat-delete i::before {width:13px;height:1.4px;top:-2px;left:50%;translate:-50%}
+.lc-chat-delete i::after {width:5px;height:1.4px;top:-5px;left:50%;translate:-50%}
 .lc-chat li.lc-chat-poll {width:min(100%,390px);max-width:100%;padding:0;background:none}
 .lc-chat .lc-chat-poll button {display:grid;font-size:inherit;margin:0;white-space:normal}
 .lc-chat .lc-poll-card.is-ended {background:#f1e9ef;border-color:#d7c8d8}

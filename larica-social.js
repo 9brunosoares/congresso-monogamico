@@ -33,7 +33,7 @@ export function chatView(container,api,scroller,who,attach) {
       .sort((a,b)=>createdAt(a.row)-createdAt(b.row));
     const markup=timeline.length?timeline.map(({row,poll})=>poll
       ?`<li class="lc-chat-poll">${pollCard(row,'chat',now)}</li>`
-      :`<li class="${owned.has(row.id)?'lc-mine':''}"><span>${row.struck?'Mensagem apagada':esc(row.text)}</span>${owned.has(row.id)&&!row.struck?`<button type="button" data-strike="${esc(row.id)}">Apagar</button>`:''}</li>`).join('')
+      :`<li class="${owned.has(row.id)?'lc-mine':''}"><span>${row.struck?'Mensagem apagada':esc(row.text)}</span>${owned.has(row.id)&&!row.struck?`<button class="lc-chat-delete" type="button" data-strike="${esc(row.id)}" aria-label="Apagar mensagem" title="Apagar mensagem"><i aria-hidden="true"></i></button>`:''}</li>`).join('')
       :'<li>Nenhuma mensagem ainda.</li>';
     if(markup!==previousMarkup){
       list.innerHTML=markup;
