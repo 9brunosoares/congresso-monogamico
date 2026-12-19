@@ -1,7 +1,8 @@
 import {action,esc,eventTime,formAction,name,panel,showError} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto,validReportPhoto} from './report-photo.js';
 
-const protocol=item=>item.legacy===true?String(item.number):'LSC-'+String(item.number).padStart(3,'0');
+// The app's sequence began at 1 after historical protocol 161.
+const protocol=item=>'LSC-'+String(item.legacy===true?item.number:item.number+161).padStart(3,'0');
 
 function foundCard(item) {
   const state=item.returned?'Devolvido':item.claim?'Reconhecido':'Aguardando dono';
