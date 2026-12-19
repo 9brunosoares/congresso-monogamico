@@ -5,7 +5,7 @@ import {plannerView} from './larica-agenda.js?v=20261219m';
 import {financeView} from './larica-finance.js?v=20261219m';
 import {chatView,rankingView} from './larica-social.js?v=20261219m';
 import {gamesView} from './larica-games.js?v=20261219m';
-import {foundView} from './larica-found.js?v=20261219n';
+import {foundView} from './larica-found.js?v=20261219o';
 import {memoriesView} from './larica-memories.js?v=20261219m';
 import {mountFoundBadge} from './larica-found-badge.js?v=20261219g';
 import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261214b';
@@ -30,10 +30,10 @@ export function mountLarica(root,{who,uid,onLogout}) {
   let stopView,activeSection,viewFailed=false;
   root.innerHTML=`<div class="lc-page">
     <div class="lc-scroll">
-      <header class="lc-top"><div class="lc-brand">
+      <header class="lc-top"><button type="button" class="lc-brand" data-open-section="home" aria-label="Ir para o início">
         <img class="lc-mark" src="assets/larica/club-mark-192.png" width="46" height="46" alt="">
         <h1>Larica <span>Social Club</span></h1>
-      </div>
+      </button>
       <div class="lc-top-actions">
         <button class="lc-found-shortcut" type="button" data-open-section="found" aria-label="Achados e Perdidos" title="Achados e Perdidos">
           <span class="lc-found-disc" aria-hidden="true"><span class="lc-found-box"></span><span class="lc-found-lens"></span></span>

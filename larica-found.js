@@ -59,8 +59,7 @@ function openFound(item,api,who,attach,loadPhoto) {
 }
 
 export function foundView(container,api,who,attach,onViewed=()=>{}) {
-  container.innerHTML=`<button class="lc-found-back" type="button" data-open-section="home">← Início</button>
-    <h2>Achados e Perdidos</h2>
+  container.innerHTML=`<h2>Achados e Perdidos</h2>
     <p>Reconheceu um objeto? Abra o protocolo e avise quem encontrou.</p>
     <button class="lc-primary" type="button" data-register-found>Registrar objeto</button>
     <div class="lc-found-switch" role="group" aria-label="Filtrar objetos" hidden>
