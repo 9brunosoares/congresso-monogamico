@@ -74,7 +74,7 @@ export function gamesView(container,api,who,scroller) {
     const status=container.querySelector('[role=status]');
     try {
       status.textContent='Abrindo o jogo…';
-      const mount=game==='latinhas'?(await import('./latinhas.js?v=20261210g')).mountLatinhas:mountThiaga;
+      const mount=game==='latinhas'?(await import('./latinhas.js?v=20261219m')).mountLatinhas:mountThiaga;
       if(closed)return;
       container.innerHTML=`<section class="lc-playroom">
         <div class="lc-game-nav"><button type="button" data-open-section="games">← Voltar aos jogos</button></div>

@@ -1,3 +1,4 @@
+import {memberLink} from './larica-member.js?v=20261219m';
 import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209b';
 import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209b';
 import {chatPollClosesAt,newPoll,openPoll,pollCard} from './larica-polls.js?v=20261219a';
@@ -131,7 +132,7 @@ export function rankingView(container,api,who,uid,photos,scroller) {
       <p id="lc-rank-keys" class="lc-rank-access">Pressione Enter ou Espaço para pegar. Use as setas para mover e Enter ou Espaço para soltar. Escape cancela.</p>
       <ol class="lc-list lc-ranking" aria-label="Sua classificação">${order.map((id,index)=>`<li class="lc-rank-row" data-rank-row="${id}">
         <span class="lc-rank-number" data-rank-number>${index+1}º</span>
-        ${picture(id,photos[id])}<b>${esc(name(id))}${id===who?' <small>Você</small>':''}</b>
+        ${picture(id,photos[id])}<b>${memberLink(id)}${id===who?' <small>Você</small>':''}</b>
         <button type="button" class="lc-rank-handle" data-rank-handle data-name="${esc(name(id))}" aria-label="Mover ${esc(name(id))}, posição ${index+1}" aria-describedby="lc-rank-keys" aria-pressed="false"></button>
       </li>`).join('')}</ol>
       <p class="lc-rank-access" role="status" data-rank-announcement></p>
@@ -150,7 +151,7 @@ export function rankingView(container,api,who,uid,photos,scroller) {
     unsubscribe=api.results(({voters,sums})=>{
       if(closed||editing)return;
       target.innerHTML=`<div class="lc-section"><p>${voters} de ${CLUB_IDS.length} votos · Ao vivo</p><button type="button" data-edit-ranking>Reordenar</button></div>
-        <ol class="lc-list lc-result">${clubResults(sums).map(row=>`<li><strong>${row.rank}º</strong>${picture(row.id,photos[row.id])}<b>${esc(name(row.id))}</b><span>${row.points} pts</span></li>`).join('')}</ol>
+        <ol class="lc-list lc-result">${clubResults(sums).map(row=>`<li><strong>${row.rank}º</strong>${picture(row.id,photos[row.id])}<b>${memberLink(row.id)}</b><span>${row.points} pts</span></li>`).join('')}</ol>
         <p>11 pontos para a primeira posição e zero para a última. Você pode atualizar seu voto quando quiser.</p>`;
     },report);
   }

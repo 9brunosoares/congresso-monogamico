@@ -1,5 +1,5 @@
 import {CLUB_IDS} from './larica-model.js?v=20261209a';
-import {esc,formAction,name,panel} from './larica-ui.js?v=20261209b';
+import {esc,formAction,name,panel,picture} from './larica-ui.js?v=20261209b';
 import {quizDay} from './larica-quiz-queue.js?v=20261214c';
 
 export function dailyStreakLeaders(rows,now=Date.now()) {
@@ -33,7 +33,7 @@ function suggestionForm(api) {
   return view;
 }
 
-export function mountDailyStreaks(slot,api,attach) {
+export function mountDailyStreaks(slot,api,attach,photos={}) {
   slot.innerHTML=`<div class="lc-streaks-header"><h2>Pergunta do dia</h2>
     <button type="button" data-quiz-suggestion>Sugerir pergunta</button></div><ul hidden></ul>`;
   slot.hidden=false;
@@ -42,7 +42,7 @@ export function mountDailyStreaks(slot,api,attach) {
   let rows=[],previous='';
   function draw() {
     const leaders=dailyStreakLeaders(rows);
-    const markup=leaders.map(({id,streak})=>`<li><span>${esc(name(id))}</span><b aria-label="${streak} ${streak===1?'acerto seguido':'acertos seguidos'}">${streak}</b></li>`).join('');
+    const markup=leaders.map(({id,streak})=>`<li><button type="button" data-member="${id}">${picture(id,photos[id])}<span>${esc(name(id))}</span><b aria-label="${streak} ${streak===1?'acerto seguido':'acertos seguidos'}">${streak}</b></button></li>`).join('');
     if(markup===previous)return;
     title.innerHTML=markup?'<span aria-hidden="true">🔥</span> Ofensivas de acertos':'Pergunta do dia';
     list.innerHTML=markup;
@@ -52,7 +52,9 @@ export function mountDailyStreaks(slot,api,attach) {
   const stop=api.dailyStreaks(value=>{rows=value;draw();},()=>{rows=[];draw();});
   const clock=setInterval(draw,60_000);
   document.addEventListener('visibilitychange',draw);
+  slot.addEventListener('portraits',draw);
   return ()=>{
+    slot.removeEventListener('portraits',draw);
     stop();
     clearInterval(clock);
     document.removeEventListener('visibilitychange',draw);

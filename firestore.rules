@@ -1374,8 +1374,22 @@ service cloud.firestore {
      && request.resource.data.cancelled == true && stamp(request.resource.data)
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled','updatedAt']);
    }
+   match /memberDrafts/{id} {
+    allow get: if isClubMember() && id == personId();
+    allow delete: if isClubMember() && id == personId();
+   }
+   match /memberInfo/{id} {
+    allow get: if isClubMember() && id in clubIds();
+    allow create, update: if isClubMember() && id == personId()
+     && only(request.resource.data,['phone','address','blood'])
+     && optionalText(request.resource.data.address,180)
+     && request.resource.data.phone is string
+     && (request.resource.data.phone == '' || request.resource.data.phone.matches('[1-9][0-9]{9,14}'))
+     && request.resource.data.blood in ['','A+','A-','B+','B-','AB+','AB-','O+','O-'];
+   }
    match /pix/{id} {
     allow read: if isClubMember();
+    allow delete: if isClubMember() && id == personId();
     allow create, update: if isClubMember() && id == personId() && isValidPix(request.resource.data);
    }
    function validCanScore(d) {

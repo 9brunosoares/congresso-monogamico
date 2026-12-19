@@ -199,13 +199,32 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
   color:var(--lc-pink);font-size:13px
 }
 .lc-streaks-header button::before {content:"+ ";font-size:15px}
-.lc-streaks ul {display:flex;margin:0;padding:0;list-style:none}
-.lc-streaks li {
-  flex:1;display:flex;gap:5px;align-items:center;justify-content:center;min-width:0;
-  padding:1px 5px;font-size:14px;font-weight:700
+.lc-streaks ul {display:flex;flex-wrap:wrap;margin:0;padding:0;gap:5px;list-style:none}
+.lc-page .lc-streaks li button {
+  display:flex;align-items:center;gap:6px;padding:4px 9px 4px 4px;min-height:40px;
+  background:#302538;border:1px solid #504059;border-radius:24px;font-size:14px
 }
-.lc-streaks li+li {border-left:1px solid var(--lc-line)}
-.lc-streaks li span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-streaks .lc-avatar {height:29px;width:29px}
+.lc-page .lc-streaks-header button {padding:4px 9px;border:1px solid #684259;border-radius:18px;font-size:12px;min-height:32px}
+.lc-streaks-header {margin-bottom:3px}
+.lc-page button.lc-person,.lc-dialog button.lc-person {
+  display:inline;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;
+  font:inherit;text-align:inherit;overflow-wrap:anywhere;cursor:pointer
+}
+.lc-page button.lc-person:hover,.lc-dialog button.lc-person:hover {text-decoration:underline}
+.lc-chat-side li {position:relative}
+.lc-chat-side .lc-person::after {content:"";position:absolute;inset:0}
+.lc-member-head {display:flex;align-items:center;gap:16px;padding:14px;background:#302538;border-radius:14px}
+.lc-member-head .lc-avatar {width:82px;height:82px;font-size:30px;border:2px solid var(--lc-pink)}
+.lc-member-head small {display:block;font:700 11px/1.4 var(--f-mono,monospace);letter-spacing:.12em;color:var(--lc-pink)}
+.lc-member-head button {margin-top:8px}
+.lc-member dl {margin:0}
+.lc-member dt {font-size:13px;font-weight:700;color:var(--lc-purple);margin-top:12px}
+.lc-member dd {margin:0;padding:4px 0 11px;border-bottom:1px solid var(--lc-line);overflow-wrap:anywhere}
+.lc-member .lc-whats {display:inline-block;color:var(--lc-yellow);font-weight:700;margin-right:6px}
+.lc-member [data-outings] {margin-bottom:16px}
+.lc-member [data-outings] small,.lc-dialog .lc-draft {color:var(--lc-purple)}
+.lc-member [data-copy-key] {font-size:13px;min-height:34px}
 .lc-streaks li b {padding:1px 5px;border-radius:4px;background:var(--lc-yellow);color:var(--lc-ink);font:700 12px/1.4 var(--f-mono)}
 
 .lc-quiz-suggestion {display:grid;min-width:0;gap:8px;padding:8px;border:1px solid var(--lc-line);border-radius:8px}

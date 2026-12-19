@@ -22,6 +22,20 @@ const {context} = require('./firebase-context.cjs');
     ]});
   }
   const active={...eventData,withMap:true,end:Date.parse(now)+3600000};
+  const info={phone:'5511999999999',address:'',blood:'A+'};
+  check('perfil do clube',{relative:'/memberInfo/caio',data:info});
+  check('leitura individual',{relative:'/memberInfo/pig',method:'get'});
+  check('sem acesso do arquivo',{relative:'/memberInfo/pig',method:'get',who:'felipe',allow:false});
+  check('sem acesso externo',{relative:'/memberInfo/pig',method:'get',who:null,allow:false});
+  check('sem edição alheia',{relative:'/memberInfo/pig',data:info,allow:false});
+  check('telefone inválido',{relative:'/memberInfo/caio',data:{...info,phone:'javascript:abc'},allow:false});
+  check('tipo inválido',{relative:'/memberInfo/caio',data:{...info,blood:'x'},allow:false});
+  for(const method of ['get','delete']){
+    check('rascunho próprio '+method,{relative:'/memberDrafts/caio',method});
+    check('rascunho alheio '+method,{relative:'/memberDrafts/pig',method,allow:false});
+  }
+  check('retira Pix próprio',{relative:'/pix/caio',method:'delete'});
+  check('não retira Pix alheio',{relative:'/pix/pig',method:'delete',allow:false});
   const parentFor=data=>mock('get',club+event,{data});
   const parent=parentFor(active);
   for(const who of CLUB_IDS) check(who+' cria evento',{who,relative:event,data:{...eventData,by:who}});

@@ -1,3 +1,4 @@
+import {memberLink} from './larica-member.js?v=20261219m';
 import {ROUND_SECONDS,startRound} from './latinhas-round.js?v=20261209b';
 import {loadThree,lakeScene} from './latinhas-scene.js?v=20261209b';
 import {esc,name,showError} from './larica-ui.js?v=20261209b';
@@ -68,7 +69,7 @@ export function mountLatinhas(container,api,who,scroller) {
     if(closed)return;
     const sorted=[...rows].sort((a,b)=>b.score-a.score||name(a.id).localeCompare(name(b.id),'pt-BR'));
     $('[data-latinhas-scores]').innerHTML=sorted.length?`<ol class="lc-list latinhas-scores">${sorted.map(row=>
-      `<li><span>${sorted.findIndex(item=>item.score===row.score)+1}º</span><b>${esc(name(row.id))}${row.id===who?' <small>Você</small>':''}</b><strong>${row.score} pts</strong></li>`).join('')}</ol>`:'<p>O primeiro recorde ainda está na água.</p>';
+      `<li><span>${sorted.findIndex(item=>item.score===row.score)+1}º</span><b>${memberLink(row.id)}${row.id===who?' <small>Você</small>':''}</b><strong>${row.score} pts</strong></li>`).join('')}</ol>`:'<p>O primeiro recorde ainda está na água.</p>';
   }
   function showRanking() {
     rankingFrom=screen;

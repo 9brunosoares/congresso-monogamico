@@ -1,3 +1,4 @@
+import {memberLink} from './larica-member.js?v=20261219m';
 import {action,esc,eventTime,name,panel,showError} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto,validReportPhoto} from './report-photo.js';
 import {openMemoryCamera} from './larica-camera.js?v=20261219h';
@@ -197,7 +198,7 @@ export function memoriesView(container,api,who,attach) {
     if(!memory)return;
     const view=attach(panel(memory.title,`<div class="lc-memory-full" data-full-memory>Carregando foto…</div>
       <p class="lc-note">${esc(memory.caption)}</p>
-      <p class="lc-memory-by">${esc(formatMoment(memory))} · Guardada por ${esc(name(memory.by))}</p>
+      <p class="lc-memory-by">${esc(formatMoment(memory))} · Guardada por ${memberLink(memory.by)}</p>
       ${memory.by===who?'<button type="button" data-delete-memory>Remover memória</button>':''}
       <p role="status"></p>`));
     const full=view.dialog.querySelector('[data-full-memory]');

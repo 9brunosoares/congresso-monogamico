@@ -11,7 +11,7 @@ function panel(title,caption,kind,rows,photos) {
     </div>
     <ol>${rows.map(({id,total},index)=>`<li>
       <span class="lc-chat-portrait">${picture(id,photos[id])}<small aria-hidden="true">${index+1}</small></span>
-      <b>${esc(name(id))}</b><span><strong>${count.format(total)}</strong> <span class="lc-chat-unit">mensagens</span></span>
+      <b><button type="button" class="lc-person" data-member="${id}">${esc(name(id))}</button></b><span><strong>${count.format(total)}</strong> <span class="lc-chat-unit">mensagens</span></span>
     </li>`).join('')}</ol>
   </section>`;
 }
@@ -42,7 +42,7 @@ export function mountChatSummary(target,api,photos) {
       loading=false;
     }
   }
-  target.onclick=event=>{if(event.target.closest('button'))void load();};
+  target.onclick=event=>{if(event.target.closest('button:not([data-member])'))void load();};
   void load();
   return ()=>{closed=true;};
 }

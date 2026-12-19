@@ -1,3 +1,4 @@
+import {memberLink} from './larica-member.js?v=20261219m';
 import {action,esc,eventTime,formAction,name,panel,showError} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto,validReportPhoto} from './report-photo.js';
 
@@ -33,10 +34,10 @@ function openFound(item,api,who,attach,loadPhoto) {
     current=row;
     const owner=row.by===who;
     const date=row.createdAt?.toMillis?.();
-    const claim=row.claim?esc(name(row.claim)):'';
+    const claim=row.claim?memberLink(row.claim):'';
     target.innerHTML=`${row.legacy===true?'':`<p><b>Encontrado em</b> · ${esc(row.place)}</p>`}
       ${row.note?`<p class="lc-note">${esc(row.note)}</p>`:''}
-      <p><b>Registrado por</b> · ${esc(name(row.by))}${date?' · '+esc(eventTime.format(date)):''}</p>
+      <p><b>Registrado por</b> · ${memberLink(row.by)}${date?' · '+esc(eventTime.format(date)):''}</p>
       <p>${row.returned?'Devolvido':claim?`${claim} reconheceu o objeto.`:'Aguardando dono'}</p>
       ${row.returned?'':owner?'<button class="lc-primary" type="button" data-returned>Marcar como devolvido</button>':
         !row.claim?'<button class="lc-primary" type="button" data-claim>É meu</button>':

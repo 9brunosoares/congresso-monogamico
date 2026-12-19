@@ -1,11 +1,12 @@
+import {memberLink} from './larica-member.js?v=20261219m';
 import {esc, name, picture, eventTime, showError, action, formAction, panel, fileForm} from './larica-ui.js?v=20261209b';
 import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
 import {normalizeHttpsLink} from './official-links.js?v=20261209d';
 import {allDayLabel,calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDay,monthMarkup} from './larica-calendar.js?v=20261210j';
 import {homeMarkup} from './larica-home.js?v=20261219l';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
-import {mountChatSummary} from './larica-chat-summary.js?v=20261219d';
-import {mountDailyStreaks} from './larica-streaks.js?v=20261214c';
+import {mountChatSummary} from './larica-chat-summary.js?v=20261219m';
+import {mountDailyStreaks} from './larica-streaks.js?v=20261219m';
 
 const places={map:'No mapa',smoking:'No fumódromo',gone:'Já foi embora'};
 const stamp = value => value?.toMillis?.() || 0;
@@ -206,18 +207,18 @@ export function plannerView(container,api,who,photos,attach,section) {
           rsvpForm.querySelector('button').disabled=false;
         }
         attendees.innerHTML=stages.map(label=>{
-          const people=rows.filter(row=>row.stages?.includes(label)).map(row=>name(row.id));
-          return `<strong>${esc(label)}</strong> · ${people.length?esc(people.join(', ')):event.tentative?'Sem interessados':'Ninguém confirmou ainda'}`;
+          const people=rows.filter(row=>row.stages?.includes(label)).map(row=>memberLink(row.id));
+          return `<strong>${esc(label)}</strong> · ${people.length?people.join(', '):event.tentative?'Sem interessados':'Ninguém confirmou ainda'}`;
         }).join('<br>');
-        const combined=rows.filter(row=>row.going&&!row.stages).map(row=>name(row.id));
-        if(combined.length)attendees.insertAdjacentHTML('beforeend',`<br>Confirmaram antes das etapas: ${esc(combined.join(', '))}`);
+        const combined=rows.filter(row=>row.going&&!row.stages).map(row=>memberLink(row.id));
+        if(combined.length)attendees.insertAdjacentHTML('beforeend',`<br>Confirmaram antes das etapas: ${combined.join(', ')}`);
         return;
       }
       going=!!mine?.going;
       rsvp.disabled=false;
       rsvp.textContent=event.tentative?(going?'Retirar interesse':'Tenho interesse'):(going?'Desmarcar presença':'Confirmar presença');
-      const people=rows.filter(row=>row.going).map(row=>name(row.id));
-      attendees.textContent=people.length?`${event.tentative?'Interessados':'Confirmados'} (${people.length}) · ${people.join(', ')}`
+      const people=rows.filter(row=>row.going).map(row=>memberLink(row.id));
+      attendees.innerHTML=people.length?`${event.tentative?'Interessados':'Confirmados'} (${people.length}) · ${people.join(', ')}`
         :event.tentative?'Ninguém marcou interesse ainda.':'Ninguém confirmou ainda.';
     },error,event.tentative));
     if(rsvp)rsvp.onclick=()=>void action(rsvp,status,()=>api.setRsvp(event.id,!going,undefined,event.tentative));
@@ -261,7 +262,7 @@ export function plannerView(container,api,who,photos,attach,section) {
   const clock=home?setInterval(draw,60_000):null;
   const stopProposals=api.polls('agenda',rows=>{proposals=rows;draw();},error=>showError(status,error));
   const stopSummary=home?mountChatSummary(chatBoard,api,photos):null;
-  const stopStreaks=home?mountDailyStreaks(container.querySelector('[data-streaks]'),api,attach):null;
+  const stopStreaks=home?mountDailyStreaks(container.querySelector('[data-streaks]'),api,attach,photos):null;
   return ()=>{stop();stopProposals();stopSummary?.();stopStreaks?.();clearInterval(clock);container.removeEventListener('click',onClick);};
 }
 
@@ -352,7 +353,7 @@ function showLocationFeature(slot,api,who,event,photos,mode) {
     if(draft&&floor!==draft.floor)positionForm?.close();
     const list=area.querySelector('[data-locations]');
     list.innerHTML=active.map(p=>`<li>${picture(p.id,photos[p.id])}
-      <b class="lc-location-name">${esc(name(p.id))}<small>${places[p.status]}</small></b>
+      <b class="lc-location-name">${memberLink(p.id)}<small>${places[p.status]}</small></b>
       ${p.hasPhoto===true&&p.status==='map'?`<button type="button" data-position-photo="${esc(p.id)}" aria-label="Ver foto de ${esc(name(p.id))}">Ver foto</button>`:''}</li>`).join('');
     for(const button of list.querySelectorAll('[data-position-photo]')) {
       button.onclick=async()=>{

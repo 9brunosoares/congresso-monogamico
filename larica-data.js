@@ -32,6 +32,25 @@ export function laricaData(who, uid) {
   const ballot = ref('ballots', who), tally = ref('ranking', 'main');
 
   return {
+    member(id,next,error) {return watch(ref('memberInfo',id),snap=>next(snap.data()||{}),error);},
+    memberPix(id,next,error) {return watch(ref('pix',id),snap=>next(snap.data()),error);},
+    async myDraft(){user();return (await getDocFromServer(ref('memberDrafts',who))).data();},
+    async saveMember(info,pix,hadDraft) {
+      online();
+      const batch=writeBatch(db);
+      batch.set(ref('memberInfo',who),info);
+      if(pix===null)batch.delete(ref('pix',who));
+      else if(pix)batch.set(ref('pix',who),normalizePix(pix.type,pix.value));
+      if(hadDraft)batch.delete(ref('memberDrafts',who));
+      await batch.commit();
+    },
+    async confirmedEvents(id) {
+      user();
+      const events=records(await getDocs(query(list('events'),orderBy('start'))))
+        .filter(e=>!e.tentative&&!e.cancelled&&(e.end||e.start)>=Date.now());
+      const going=await Promise.all(events.map(e=>getDocFromServer(ref('events',e.id,'rsvps',id))));
+      return events.filter((e,i)=>going[i].data()?.going);
+    },
     profiles(next, error) {
       return watch(list('photos'), snap => next(Object.fromEntries(records(snap).map(photo => [photo.id, photo.image]))), error);
     },

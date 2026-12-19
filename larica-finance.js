@@ -1,3 +1,4 @@
+import {memberLink} from './larica-member.js?v=20261219m';
 import {CLUB_IDS} from './larica-model.js?v=20261209b';
 import {ledgerBalances, moneyToCents, simplifiedTransfers} from './finance.js?v=20261209a';
 import {PIX_TYPES} from './pix.js?v=20261107c';
@@ -21,11 +22,11 @@ export function financeView(container,api,who,attach) {
       const balances=ledgerBalances(expenses,payments,CLUB_IDS);
       const transfers=simplifiedTransfers(balances,CLUB_IDS).filter(row=>row.from===who||row.to===who);
       target.innerHTML=`<section class="lc-balance"><small>Meu saldo</small><strong>${money(balances[who])}</strong></section>
-        <h3>Meus acertos</h3>${transfers.length?`<ul class="lc-list">${transfers.map(row=>`<li><span>${row.from===who?'Pagar a '+esc(name(row.to)):'Receber de '+esc(name(row.from))}</span><strong>${money(row.amountCents)}</strong>
+        <h3>Meus acertos</h3>${transfers.length?`<ul class="lc-list">${transfers.map(row=>`<li><span>${row.from===who?'Pagar a '+memberLink(row.to):'Receber de '+memberLink(row.from)}</span><strong>${money(row.amountCents)}</strong>
           ${row.from===who&&state.pix.find(p=>p.id===row.to)?`<button type="button" data-copy-pix="${row.to}">Copiar Pix</button>`:''}</li>`).join('')}</ul>`:'<p>Sem acertos pendentes.</p>'}
-        <h3>Gastos</h3>${expenses.length?`<ul class="lc-list">${expenses.map(row=>`<li><span><b>${esc(row.title)}</b><small>${esc(name(row.payer))} pagou · ${row.split.length} no rateio</small></span><strong>${money(row.amountCents)}</strong>
+        <h3>Gastos</h3>${expenses.length?`<ul class="lc-list">${expenses.map(row=>`<li><span><b>${esc(row.title)}</b><small>${memberLink(row.payer)} pagou · ${row.split.length} no rateio</small></span><strong>${money(row.amountCents)}</strong>
           ${row.by===who?`<button type="button" data-edit-expense="${esc(row.id)}">Editar</button>`:''}</li>`).join('')}</ul>`:'<p>Sem gastos lançados.</p>'}
-        <h3>Pagamentos</h3>${payments.length?`<ul class="lc-list">${payments.map(row=>`<li><span>${esc(name(row.from))} → ${esc(name(row.to))}</span><strong>${money(row.amountCents)}</strong>
+        <h3>Pagamentos</h3>${payments.length?`<ul class="lc-list">${payments.map(row=>`<li><span>${memberLink(row.from)} → ${memberLink(row.to)}</span><strong>${money(row.amountCents)}</strong>
           ${row.from===who?`<button type="button" data-cancel-payment="${esc(row.id)}">Cancelar</button>`:''}</li>`).join('')}</ul>`:'<p>Sem pagamentos registrados.</p>'}`;
     } catch(error) { showError(status,error); }
   }

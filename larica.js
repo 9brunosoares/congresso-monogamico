@@ -1,11 +1,12 @@
+import {openMember} from './larica-member.js?v=20261219m';
 import {validReportPhoto} from './report-photo.js';
-import {laricaData} from './larica-data.js?v=20261219g';
-import {plannerView} from './larica-agenda.js?v=20261219l';
-import {financeView} from './larica-finance.js?v=20261209b';
-import {chatView,rankingView} from './larica-social.js?v=20261219c';
-import {gamesView} from './larica-games.js?v=20261219k';
-import {foundView} from './larica-found.js?v=20261219j';
-import {memoriesView} from './larica-memories.js?v=20261219i';
+import {laricaData} from './larica-data.js?v=20261219m';
+import {plannerView} from './larica-agenda.js?v=20261219m';
+import {financeView} from './larica-finance.js?v=20261219m';
+import {chatView,rankingView} from './larica-social.js?v=20261219m';
+import {gamesView} from './larica-games.js?v=20261219m';
+import {foundView} from './larica-found.js?v=20261219m';
+import {memoriesView} from './larica-memories.js?v=20261219m';
 import {mountFoundBadge} from './larica-found-badge.js?v=20261219g';
 import {mountDailyQuiz} from './larica-daily-quiz.js?v=20261214b';
 import {esc,name,picture,openProfile,showError} from './larica-ui.js?v=20261209b';
@@ -60,6 +61,11 @@ export function mountLarica(root,{who,uid,onLogout}) {
     if(validReportPhoto(cover))page.style.setProperty('--lc-cover',`url("${cover}")`);
     else page.style.removeProperty('--lc-cover');
     Object.assign(photos,members);
+    main.querySelector('[data-streaks]')?.dispatchEvent(new Event('portraits'));
+    for(const row of main.querySelectorAll('.lc-chat-side li')){
+      const id=row.querySelector('[data-member]')?.dataset.member;
+      if(id)row.querySelector('.lc-avatar').outerHTML=picture(id,photos[id]);
+    }
     profile.innerHTML=`${picture(who,photos[who])} <span>${esc(name(who))}</span>`;
   },error=>showError(root.querySelector('[data-shell-status]'),error));
   function releaseView() {
@@ -120,7 +126,15 @@ export function mountLarica(root,{who,uid,onLogout}) {
     if(destination?.matches('h2'))destination.setAttribute('tabindex','-1');
     destination?.focus({preventScroll:true});
   });
-  profile.onclick=()=>attach(openProfile(api,who,onLogout));
+  const visit=id=>openMember(id,api,who,photos,attach,onLogout);
+  function memberClick(event) {
+    const link=event.target.closest?.('[data-member]');
+    if(!link||(!page.contains(link)&&![...dialogs].some(v=>v.dialog.contains(link))))return;
+    event.stopPropagation();
+    visit(link.dataset.member);
+  }
+  document.addEventListener('click',memberClick,true);
+  profile.onclick=()=>visit(who);
   activate('home');
   const stopQuiz=mountDailyQuiz(api,uid,attach,{who});
   const viewport=window.visualViewport;
@@ -141,6 +155,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
     viewport?.removeEventListener('scroll',fitViewport);
     window.removeEventListener('pageshow',fitViewport);
     document.removeEventListener('visibilitychange',fitViewport);
+    document.removeEventListener('click',memberClick,true);
     releaseView();stopQuiz();stopPhotos();foundBadge.close();for(const view of dialogs)view.close();root.replaceChildren();
   }};
 }
