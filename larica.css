@@ -469,10 +469,6 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
   letter-spacing:-.01em;text-transform:uppercase;overflow-wrap:anywhere
 }
 .lc-dialog>header h2 {font-size:clamp(26px,7vw,38px)}
-.lc-main>div>h2::after,.lc-main>div>.lc-section>h2::after {
-  content:"";display:inline-block;margin-left:10px;width:.65em;height:.65em;vertical-align:.24em;
-  background:var(--lc-pink);clip-path:polygon(50% 0,60% 37%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 37%)
-}
 .lc-main>div>h2 {text-wrap:balance}
 .lc-main>div>h3,.lc-main .lc-home-queue h3,.lc-calendar-events h3 {color:var(--lc-purple)}
 .lc-main .lc-calendar-month {font:400 25px/1.1 var(--lc-display);text-transform:uppercase;letter-spacing:.015em}
