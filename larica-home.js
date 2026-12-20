@@ -26,7 +26,6 @@ export function homeMarkup(events,now,eventCard,proposal) {
       <div class="lc-ticket-actions">
         ${first?`<button class="lc-primary lc-ticket-event" type="button" data-event="${esc(first.id)}" aria-label="Ver evento: ${esc(first.title)}">Ver evento</button>`:'<button class="lc-primary" type="button" data-add>Marcar um rolê</button><button class="lc-ticket-link" type="button" data-new-proposal>Ver quem anima</button>'}
         <button class="lc-ticket-link" type="button" data-open-section="agenda">Abrir agenda <span aria-hidden="true">↗</span></button>
-        ${first?'<span class="lc-ticket-bars" aria-hidden="true"></span>':''}
       </div>
     </div>
     <div data-home-chat-board></div>

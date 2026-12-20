@@ -485,16 +485,9 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-ticket-tear {
   height:26px;margin:-13px 0;pointer-events:none;z-index:1;
   background:radial-gradient(circle at left,var(--lc-page) 12px,transparent 13px),
-    radial-gradient(circle at right,var(--lc-page) 12px,transparent 13px),
-    repeating-linear-gradient(90deg,#72465c 0 5px,transparent 5px 9px) center/100% 2px no-repeat
+    radial-gradient(circle at right,var(--lc-page) 12px,transparent 13px)
 }
-.lc-ticket-tear + .lc-ticket-actions {background:var(--lc-paper);padding:13px 12px 11px;gap:4px}
-.lc-home .lc-ticket-actions .lc-ticket-event {background:var(--lc-ink);color:var(--lc-paper);border-radius:5px}
-.lc-ticket-tear + .lc-ticket-actions .lc-ticket-link {color:var(--lc-ink)}
-.lc-ticket-bars {
-  flex:1 0 34px;max-width:130px;margin-left:auto;height:36px;
-  background:repeating-linear-gradient(90deg,#171119 0 2px,transparent 2px 4px,#171119 4px 5px,transparent 5px 7px,#171119 7px 11px,transparent 11px 12px,#171119 12px 14px,transparent 14px 17px,#171119 17px 18px,transparent 18px 20px,#171119 20px 23px,transparent 23px 24px)
-}
+.lc-ticket-tear + .lc-ticket-actions {padding:10px 16px 16px;gap:10px}
 @media(max-width:360px){
   .lc-home .lc-ticket-actions button.lc-primary,.lc-home .lc-ticket-actions button.lc-ticket-link {font-size:12px;padding-inline:5px}
 }

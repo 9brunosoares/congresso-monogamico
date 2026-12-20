@@ -3,7 +3,7 @@ import {esc, name, picture, eventTime, showError, action, formAction, panel, fil
 import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
 import {normalizeHttpsLink} from './official-links.js?v=20261209d';
 import {allDayLabel,calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDay,monthMarkup} from './larica-calendar.js?v=20261210j';
-import {homeMarkup} from './larica-home.js?v=20261219q';
+import {homeMarkup} from './larica-home.js?v=20261219r';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
 import {mountChatSummary} from './larica-chat-summary.js?v=20261219m';
 import {mountDailyStreaks} from './larica-streaks.js?v=20261219m';
