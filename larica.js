@@ -31,7 +31,7 @@ export function mountLarica(root,{who,uid,onLogout}) {
   root.innerHTML=`<div class="lc-page">
     <div class="lc-scroll">
       <header class="lc-top"><button type="button" class="lc-brand" data-open-section="home" aria-label="Ir para o início">
-        <img class="lc-mark" src="assets/larica/club-mark-192.png" width="46" height="46" alt="">
+        <img class="lc-mark" src="assets/larica/club-mark-dot-192.png" width="46" height="46" alt="">
         <h1>Larica <span>Social Club</span></h1>
       </button>
       <div class="lc-top-actions">

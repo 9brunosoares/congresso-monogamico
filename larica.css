@@ -265,7 +265,7 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-chat-side-head {display:flex;flex-direction:column-reverse;align-items:start;gap:5px;margin-bottom:8px}
 .lc-page .lc-chat-side h3 {margin:0;overflow-wrap:anywhere;font:400 clamp(18px,5.65vw,34px)/1.1 var(--lc-display);text-transform:uppercase;letter-spacing:-.02em}
 .lc-chat-side-head p {max-width:17ch;margin:3px 0 0;font-size:clamp(11px,3.15vw,15px);font-weight:600;line-height:1.25;text-wrap:balance}
-.lc-chat-signal {width:100%;height:40px;background:right center/contain no-repeat url("assets/larica/podcast.svg")}
+.lc-chat-signal {width:100%;height:40px;background:right center/contain no-repeat url("assets/larica/podcast.svg?v=20261219t")}
 .lc-chat-signal::before {content:"";display:block;width:38%;height:12px;margin-top:10px;background:var(--lc-tape)}
 .lc-chat-side--loud .lc-chat-signal {filter:drop-shadow(1px 1px 0 #311b34)}
 .lc-chat-side--quiet .lc-chat-signal {background-image:url("assets/larica/infiltrados.svg")}

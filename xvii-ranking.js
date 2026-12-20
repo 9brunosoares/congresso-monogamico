@@ -29,7 +29,7 @@ export function openXviiRanking({who, uid, onClose}) {
   dialog.innerHTML = `
     <div class="xvii-shell">
       <header class="xvii-bar">
-        <span>XVII <span aria-hidden="true">✦</span> CONGRESSO MONOGÂMICO</span>
+        <span>XVII <span aria-hidden="true">·</span> CONGRESSO MONOGÂMICO</span>
         <button type="button" data-xvii-close>Fechar</button>
       </header>
       <h2 id="xvii-ranking-title" tabindex="-1">Ranking dos malucos</h2>
