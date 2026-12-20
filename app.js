@@ -226,7 +226,7 @@ async function act(button,run){
 function loader(){return '<span class="union-loader" aria-hidden="true"><span class="jewel-ring ring-left"><i class="gem"></i></span> <span class="jewel-ring ring-right"><i class="gem"></i></span> <span class="lock"><i class="shackle"></i><i class="lock-body"><b class="keyhole"></b></i></span></span>';}
 function laricaBoot(message,error=false){
  return `<main class="lc-boot">
-   <img class="lc-mark" src="assets/larica/club-mark-dot-192.png" width="88" height="88" alt="">
+   <img class="lc-mark" src="assets/larica/vinil-192.png" width="88" height="88" alt="">
    <h1>Larica <span>Social Club</span></h1>
    ${error?'':'<span class="lc-boot-meter" aria-hidden="true"></span>'}
    <p role="${error?'alert':'status'}">${esc(message)}</p>
@@ -241,7 +241,7 @@ function viewLogin(){
   const enterLabel=larica?'Entrar no Larica':'Entrar no congresso';
   $('#root').innerHTML=`<div class="app"><form class="login" id="loginForm">
     ${larica?`<div class="lc-entry">
-      <img class="lc-mark" src="assets/larica/club-mark-dot-192.png" width="44" height="44" alt="">
+      <img class="lc-mark" src="assets/larica/vinil-192.png" width="44" height="44" alt="">
       <h1>Larica <span>Social Club</span></h1><p>Escolha sua conta e entre com seu PIN.</p>
     </div>`:`<div class="badge"><div class="lanyard"><span>CREDENCIAL</span><span>XVI CONGRESSO</span></div><div class="body">
       <div class="eyebrow">Bem-vindo ao</div><h1><em>XVI</em> Congresso Monogâmico</h1>
@@ -914,7 +914,7 @@ function renderClub(){
  if(!uid)return;
  clubLoading=true;
  $('#root').innerHTML=laricaBoot('Abrindo…');
- import('./larica.js?v=20261219t').then(({mountLarica})=>{
+ import('./larica.js?v=20261219u').then(({mountLarica})=>{
   if(S.uid!==uid||S.me!==who)return;
   clubScreen=mountLarica($('#root'),{who,uid,onLogout:backend.logout});
  }).catch(error=>{
@@ -927,7 +927,7 @@ function renderClub(){
 async function showArchiveProfile(){
  const {uid,me:who}=S;
  if(!uid||archiveProfile?.dialog.open)return;
- const {openProfile,laricaData}=await import('./larica.js?v=20261219t');
+ const {openProfile,laricaData}=await import('./larica.js?v=20261219u');
  if(S.uid===uid&&!archiveProfile?.dialog.open)archiveProfile=openProfile(laricaData(who,uid),who,backend.logout);
 }
 function render(){
