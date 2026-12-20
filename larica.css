@@ -91,14 +91,20 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-home {display:grid;gap:20px}
 .lc-home-ticket {
   position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:end;
-  padding:16px;border-radius:9px;background:#40192e;color:var(--lc-paper);
+  border-radius:10px;background:#40192e;color:var(--lc-paper);
   background-image:linear-gradient(90deg,#100917cf,transparent 95%),
     linear-gradient(0deg,#150f1b 0%,#17091862 42%,transparent 86%),
     var(--lc-cover,repeating-conic-gradient(from 11deg at 73% 38%,#ff96b3 0deg,#d01b5c 1deg,#55133b 3deg,#330d26 17deg));
   background-position:center,center,center 60%;background-size:cover;
-  border:1px solid #70415e
+  box-shadow:inset 0 0 0 1px #70415e
 }
-.lc-ticket-top {display:flex;align-items:start;justify-content:space-between;gap:8px;margin-bottom:16px}
+.lc-ticket-face {padding:16px;min-width:0}
+.lc-ticket-top {display:grid;grid-template-columns:1fr auto;align-items:start;justify-items:start;gap:6px;margin-bottom:16px}
+.lc-ticket-date {grid-area:1/2/3/3}
+.lc-ticket-top .lc-ticket-stamp {
+  color:var(--lc-yellow);background:#180d1cba;border:1px solid currentColor;border-radius:3px;
+  font-size:10px;letter-spacing:.04em;padding:4px 6px
+}
 .lc-ticket-top>span {
   color:var(--lc-ink);background:var(--lc-pink);font:700 11px/1.2 var(--f-mono);
   letter-spacing:.09em;text-transform:uppercase;padding:6px 9px;transform:rotate(-2deg)
@@ -113,9 +119,9 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
   margin:0;font:400 clamp(35px,10vw,58px)/1.08 var(--lc-display);text-transform:uppercase;
   letter-spacing:-.012em;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 1px 8px #15091c
 }
-.lc-home-ticket .lc-ticket-time {color:var(--lc-yellow);font-weight:700;margin:6px 0 0}
+.lc-home-ticket .lc-ticket-time {color:var(--lc-yellow);font:700 14px/1.5 var(--f-mono,monospace);text-transform:uppercase;margin:9px 0 2px}
 .lc-home-ticket .lc-ticket-place {margin:0;color:#ffeff6;overflow-wrap:anywhere}
-.lc-ticket-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;padding-top:12px;border-top:1px dashed #ffffff80}
+.lc-ticket-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 16px 16px}
 .lc-home .lc-ticket-actions .lc-primary {color:var(--lc-ink);padding-inline:10px}
 
 .lc-ticket-event::after {content:"";position:absolute;inset:0;border-radius:inherit}
@@ -476,10 +482,21 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-archive-profile {margin-top:12px;min-height:44px;color:#efefef;background:transparent;border:1px solid #644238;border-radius:8px;padding:8px 13px;cursor:pointer}
 
 /* Larica • ingressos, fichas e navegação */
-.lc-home-ticket::after {
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(circle at 0 calc(100% - 73px),var(--lc-page) 7px,transparent 8px),
-    radial-gradient(circle at 100% calc(100% - 73px),var(--lc-page) 7px,transparent 8px)
+.lc-ticket-tear {
+  height:26px;margin:-13px 0;pointer-events:none;z-index:1;
+  background:radial-gradient(circle at left,var(--lc-page) 12px,transparent 13px),
+    radial-gradient(circle at right,var(--lc-page) 12px,transparent 13px),
+    repeating-linear-gradient(90deg,#72465c 0 5px,transparent 5px 9px) center/100% 2px no-repeat
+}
+.lc-ticket-tear + .lc-ticket-actions {background:var(--lc-paper);padding:13px 12px 11px;gap:4px}
+.lc-home .lc-ticket-actions .lc-ticket-event {background:var(--lc-ink);color:var(--lc-paper);border-radius:5px}
+.lc-ticket-tear + .lc-ticket-actions .lc-ticket-link {color:var(--lc-ink)}
+.lc-ticket-bars {
+  flex:1 0 34px;max-width:130px;margin-left:auto;height:36px;
+  background:repeating-linear-gradient(90deg,#171119 0 2px,transparent 2px 4px,#171119 4px 5px,transparent 5px 7px,#171119 7px 11px,transparent 11px 12px,#171119 12px 14px,transparent 14px 17px,#171119 17px 18px,transparent 18px 20px,#171119 20px 23px,transparent 23px 24px)
+}
+@media(max-width:360px){
+  .lc-home .lc-ticket-actions button.lc-primary,.lc-home .lc-ticket-actions button.lc-ticket-link {font-size:12px;padding-inline:5px}
 }
 .lc-page .lc-ticket-actions button {font-size:14px}
 

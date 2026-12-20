@@ -3,7 +3,7 @@ import {esc, name, picture, eventTime, showError, action, formAction, panel, fil
 import {prepareReportPhoto, validReportPhoto} from './report-photo.js';
 import {normalizeHttpsLink} from './official-links.js?v=20261209d';
 import {allDayLabel,calendarDay,calendarLabel,calendarMonth,eventHour,eventsOnDay,monthMarkup} from './larica-calendar.js?v=20261210j';
-import {homeMarkup} from './larica-home.js?v=20261219l';
+import {homeMarkup} from './larica-home.js?v=20261219q';
 import {newPoll,openPoll,pollCard} from './larica-polls.js?v=20261210i';
 import {mountChatSummary} from './larica-chat-summary.js?v=20261219m';
 import {mountDailyStreaks} from './larica-streaks.js?v=20261219m';
@@ -66,6 +66,24 @@ export function plannerView(container,api,who,photos,attach,section) {
   const chatBoard=home?container.querySelector('[data-chat-board]'):null;
   let events=[],proposals=[];
   let day=calendarDay(),month=calendarMonth(day),loaded=false,lastHome='';
+  let ticketId,stopTicket,confirmed=false;
+  function showStamp() {
+    const stamp=homeSlot.querySelector('.lc-ticket-stamp');
+    if(stamp)stamp.hidden=!confirmed;
+  }
+  function syncTicket() {
+    const id=homeSlot.querySelector('.lc-ticket-stamp')?homeSlot.querySelector('.lc-ticket-event').dataset.event:undefined;
+    if(id!==ticketId){
+      stopTicket?.();
+      ticketId=id;
+      confirmed=false;
+      const update=value=>{
+        if(ticketId===id){confirmed=value;showStamp();}
+      };
+      stopTicket=id?api.myRsvp(id,update,()=>update(false)):undefined;
+    }
+    showStamp();
+  }
   function draw() {
     if(home){
       if(!loaded)return;
@@ -74,6 +92,7 @@ export function plannerView(container,api,who,photos,attach,section) {
         homeSlot.innerHTML=markup;
         homeSlot.querySelector('[data-home-chat-board]').append(chatBoard);
         lastHome=markup;
+        syncTicket();
       }
       return;
     }
@@ -276,7 +295,7 @@ export function plannerView(container,api,who,photos,attach,section) {
   const stopProposals=api.polls('agenda',rows=>{proposals=rows;draw();},error=>showError(status,error));
   const stopSummary=home?mountChatSummary(chatBoard,api,photos):null;
   const stopStreaks=home?mountDailyStreaks(container.querySelector('[data-streaks]'),api,attach,photos):null;
-  return ()=>{stop();stopProposals();stopSummary?.();stopStreaks?.();clearInterval(clock);container.removeEventListener('click',onClick);};
+  return ()=>{stopTicket?.();stop();stopProposals();stopSummary?.();stopStreaks?.();clearInterval(clock);container.removeEventListener('click',onClick);};
 }
 
 function locationForm(save) {

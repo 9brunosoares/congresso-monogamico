@@ -93,6 +93,9 @@ export function laricaData(who, uid) {
         tx.update(event, {...values, updatedAt:serverTimestamp()});
       });
     },
+    myRsvp(id,next,error) {
+      return watch(ref('events',id,'rsvps',who),snap=>next(snap.data()?.going===true),error);
+    },
     rsvps(id,next,error,tentative) {
       return watch(list('events',id,tentative?'interests':'rsvps'),snap=>next(records(snap)),error);
     },

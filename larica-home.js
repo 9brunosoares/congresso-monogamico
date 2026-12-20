@@ -12,16 +12,21 @@ export function homeMarkup(events,now,eventCard,proposal) {
   const queue=(running?upcoming:upcoming.slice(1)).slice(0,2);
   return `<section class="lc-home" aria-label="Início">
     <div class="lc-home-ticket">
+      <div class="lc-ticket-face">
       ${first?`<div class="lc-ticket-top">
         <span>${running?'Acontecendo agora':first.tentative?'Em planejamento':'Próximo rolê'}</span>
+        ${first.tentative?'':'<span class="lc-ticket-stamp" hidden>✓ Presença confirmada</span>'}
         <div class="lc-ticket-date" aria-hidden="true"><b>${ticketDay.format(first.start)}</b><small>${ticketMonth.format(first.start).replace('.','')}</small></div>
       </div>`:''}
       <h2>${first?esc(first.title):'Qual é o próximo rolê?'}</h2>
       ${first?`<p class="lc-ticket-time">${esc(first.allDay?allDayLabel(first):running?'Até '+eventTime.format(first.end):eventTime.format(first.start))}</p>
       ${first.place?`<p class="lc-ticket-place">${esc(first.place)}</p>`:''}`:''}
+      </div>
+      ${first?'<div class="lc-ticket-tear" aria-hidden="true"></div>':''}
       <div class="lc-ticket-actions">
         ${first?`<button class="lc-primary lc-ticket-event" type="button" data-event="${esc(first.id)}" aria-label="Ver evento: ${esc(first.title)}">Ver evento</button>`:'<button class="lc-primary" type="button" data-add>Marcar um rolê</button><button class="lc-ticket-link" type="button" data-new-proposal>Ver quem anima</button>'}
         <button class="lc-ticket-link" type="button" data-open-section="agenda">Abrir agenda <span aria-hidden="true">↗</span></button>
+        ${first?'<span class="lc-ticket-bars" aria-hidden="true"></span>':''}
       </div>
     </div>
     <div data-home-chat-board></div>
