@@ -22,6 +22,10 @@ const {context} = require('./firebase-context.cjs');
     ]});
   }
   const active={...eventData,withMap:true,end:Date.parse(now)+3600000};
+  check('evento novo recebe horário de cadastro',{relative:event,data:{...eventData,createdAt:now}});
+  check('evento não recebe horário de cadastro falso',{relative:event,data:{...eventData,createdAt:prior},allow:false});
+  check('edição preserva o cadastro',{relative:event,method:'update',before:{...eventData,createdAt:prior},data:{...eventData,createdAt:prior,title:'Editado'}});
+  check('edição não redefine o cadastro',{relative:event,method:'update',before:{...eventData,createdAt:prior},data:{...eventData,createdAt:now},allow:false});
   const info={phone:'5511999999999',address:'',blood:'A+'};
   check('perfil do clube',{relative:'/memberInfo/caio',data:info});
   check('leitura individual',{relative:'/memberInfo/pig',method:'get'});

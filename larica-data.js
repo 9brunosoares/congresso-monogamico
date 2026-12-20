@@ -81,11 +81,11 @@ export function laricaData(who, uid) {
       online();
       if (proposal) {
         const batch=writeBatch(db), eventId='proposta-'+proposal;
-        batch.set(ref('events',eventId),{...values,by:who,cancelled:false,updatedAt:serverTimestamp(),proposal});
+        batch.set(ref('events',eventId),{...values,by:who,cancelled:false,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),proposal});
         batch.update(ref('votings','agenda','polls',proposal),{event:eventId});
         return batch.commit();
       }
-      if (!previous) return addDoc(list('events'), {...values, by:who, cancelled:false, updatedAt:serverTimestamp()});
+      if (!previous) return addDoc(list('events'), {...values, by:who, cancelled:false, createdAt:serverTimestamp(), updatedAt:serverTimestamp()});
       return runTransaction(db, async tx => {
         const event = ref('events',previous.id), last = (await tx.get(event)).data();
         if (!last || !last.updatedAt?.isEqual(previous.updatedAt)) throw Error('O evento mudou. Reabra para editar.');

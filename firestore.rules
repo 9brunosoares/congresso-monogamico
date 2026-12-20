@@ -1165,7 +1165,7 @@ service cloud.firestore {
    function liveEvent(d) { return mapAvailable(d) && request.time.toMillis() >= d.start; }
    function validEvent(d) {
     return d.keys().hasAll(['title','start','place','note','by','cancelled','updatedAt'])
-     && d.keys().hasOnly(['title','start','place','note','by','cancelled','updatedAt','withMap','end','url','stages','proposal','allDay','tentative'])
+     && d.keys().hasOnly(['title','start','place','note','by','cancelled','updatedAt','createdAt','withMap','end','url','stages','proposal','allDay','tentative'])
      && text(d.title,120) && optionalText(d.place,160) && optionalText(d.note,600)
      && validEventUrl(d.get('url',''))
      && d.start is int && d.start > 0 && d.start < 4133980800000
@@ -1185,10 +1185,12 @@ service cloud.firestore {
     allow read: if isClubMember();
     allow create: if isClubMember() && validEvent(request.resource.data)
      && request.resource.data.by == personId() && request.resource.data.cancelled == false
+     && request.resource.data.get('createdAt',request.time) == request.time
      && validEventProposal(id,request.resource.data);
     allow update: if isClubMember() && resource.data.by == personId()
      && request.resource.data.by == resource.data.by && resource.data.cancelled == false
      && request.resource.data.get('proposal','') == resource.data.get('proposal','')
+     && request.resource.data.get('createdAt',null) == resource.data.get('createdAt',null)
      && validEvent(request.resource.data);
     match /rsvps/{person} {
      allow read: if isClubMember() && activeEvent(id);

@@ -202,7 +202,8 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 .lc-calendar-grid button[aria-pressed="true"] .lc-calendar-dot {background:var(--lc-ink)}
 .lc-calendar-events {margin-top:18px}
 .lc-calendar-events h3::first-letter {text-transform:uppercase}
-.lc-agenda-trips {margin-top:24px}
+.lc-agenda-radar {margin-top:24px}
+.lc-agenda-radar h4 {margin:12px 0 6px;color:var(--lc-purple);font-size:14px}
 .lc-event-plan {color:var(--lc-purple);font-weight:800}
 .lc-form [hidden] {display:none}
 .lc-streaks {display:grid;gap:4px;margin:-9px 0 17px;border-bottom:1px solid var(--lc-line);padding-bottom:10px}

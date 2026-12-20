@@ -55,14 +55,14 @@ export function plannerView(container,api,who,photos,attach,section) {
       <h3 data-date-heading aria-live="polite"></h3>
       <div data-events>Carregando…</div>
     </section>
-    <div data-trips></div>`;
+    <div data-event-radar></div>`;
   const homeSlot=container.querySelector('[data-home]');
   const calendar=container.querySelector('[data-calendar]');
   const list=container.querySelector('[data-events]');
   const heading=container.querySelector('[data-date-heading]');
   const status=container.querySelector('[role=status]');
   const proposalsSlot=container.querySelector('[data-proposals]');
-  const tripsSlot=container.querySelector('[data-trips]');
+  const radar=container.querySelector('[data-event-radar]');
   const chatBoard=home?container.querySelector('[data-chat-board]'):null;
   let events=[],proposals=[];
   let day=calendarDay(),month=calendarMonth(day),loaded=false,lastHome='';
@@ -84,9 +84,22 @@ export function plannerView(container,api,who,photos,attach,section) {
     const items=eventsOnDay(events,day);
     list.innerHTML=items.length?items.map(event=>eventCard(event,event.allDay?'Dia inteiro':calendarDay(event.start)===day?eventHour.format(event.start):'Continuação')).join('')
       :'<p class="lc-empty">Nada marcado para este dia.</p>';
-    const trips=events.filter(event=>event.allDay&&event.end>Date.now());
-    tripsSlot.innerHTML=trips.length?`<section class="lc-agenda-trips"><h3>Viagens e datas especiais</h3>
-      ${trips.map(event=>eventCard(event,allDayLabel(event))).join('')}</section>`:'';
+    const now=Date.now(),today=calendarDay(now);
+    const eligible=events.filter(event=>event.end>event.start?event.end>now:calendarDay(event.start)>=today);
+    const recentTime=event=>stamp(event.createdAt||event.updatedAt);
+    const isRecent=event=>recentTime(event)>=now-7*DAY;
+    const upcoming=eligible.filter(event=>calendarDay(event.start)<=today+30*DAY);
+    const recent=eligible.filter(event=>calendarDay(event.start)>today+30*DAY&&isRecent(event))
+      .sort((a,b)=>recentTime(b)-recentTime(a));
+    const cards=rows=>rows.map(event=>{
+      const date=event.allDay?allDayLabel(event):eventTime.format(event.start);
+      const tag=isRecent(event)?(event.createdAt?' · Novo':' · Atualizado recentemente'):'';
+      return eventCard(event,date+tag);
+    }).join('');
+    radar.innerHTML=`<section class="lc-agenda-radar"><h3>Rolês no radar</h3>
+      ${upcoming.length?`<h4>Nos próximos dias</h4>${cards(upcoming)}`:''}
+      ${recent.length?`<h4>Mais novidades na agenda</h4>${cards(recent)}`:''}
+      ${upcoming.length||recent.length?'':'<p class="lc-empty">Nenhum rolê próximo ou recente por enquanto.</p>'}</section>`;
   }
   function edit(previous,proposal) {
     const date=previous?dateInput(previous.start):home?'':new Date(day).toISOString().slice(0,10)+'T19:00';
