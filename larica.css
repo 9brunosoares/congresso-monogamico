@@ -484,8 +484,9 @@ html:has(.lc-page) {overflow:hidden;padding-top:0;overscroll-behavior:none}
 /* Larica • ingressos, fichas e navegação */
 .lc-ticket-tear {
   height:26px;margin:-13px 0;pointer-events:none;z-index:1;
-  background:radial-gradient(circle at left,var(--lc-page) 12px,transparent 13px),
-    radial-gradient(circle at right,var(--lc-page) 12px,transparent 13px)
+  background:radial-gradient(circle at left,var(--lc-page) 12px,#70415e 12px,#70415e 13px,transparent 14px),
+    radial-gradient(circle at right,var(--lc-page) 12px,#70415e 12px,#70415e 13px,transparent 14px),
+    repeating-linear-gradient(90deg,#ffffff70 0 5px,transparent 5px 10px) center / calc(100% - 28px) 1px no-repeat
 }
 .lc-ticket-tear + .lc-ticket-actions {padding:10px 16px 16px;gap:10px}
 @media(max-width:360px){
