@@ -1107,6 +1107,18 @@ service cloud.firestore {
     allow create: if isClubMember() && person == personId() && validDailyProgress(request.resource.data,{});
     allow update: if isClubMember() && person == personId() && validDailyProgress(request.resource.data,resource.data);
    }
+   function validDailyRecord(person,previousBest) {
+    let record = request.resource.data;
+    let progress = dailyProgressPath(person);
+    return only(record,['best']) && record.best is int && record.best > previousBest
+     && (record.best == getAfter(progress).data.streak
+      || (exists(progress) && record.best == get(progress).data.streak));
+   }
+   match /dailyRecords/{person} {
+    allow get: if isClubMember();
+    allow create: if isClubMember() && person == personId() && validDailyRecord(person,0);
+    allow update: if isClubMember() && person == personId() && validDailyRecord(person,resource.data.best);
+   }
    match /dailyStreaks/{person} {
     allow get, list: if isClubMember();
     allow create, update: if isClubMember() && person == personId()

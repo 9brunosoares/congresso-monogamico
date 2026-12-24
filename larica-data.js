@@ -259,6 +259,11 @@ export function laricaData(who, uid) {
       user();
       return (await getDocFromServer(ref('chatStats','latest'))).data();
     },
+    dailyRecord(id,next,error) {
+      return watch(ref('dailyRecords',id),snap=>{
+        if(snap.exists()||!snap.metadata.fromCache)next(snap.data()?.best??0);
+      },error,{includeMetadataChanges:true});
+    },
     dailyStreaks(next,error) {
       return watch(list('dailyStreaks'),snap=>next(records(snap)),error);
     },
@@ -298,9 +303,13 @@ export function laricaData(who, uid) {
         if(previous?.day===day)return previous;
         if(previous?.day>day)throw Error('A pergunta de hoje mudou. Reabra o app.');
         const streak=choice===correct?1+(previous?.day===day-1?previous.streak:0):0;
+        const record=ref('dailyRecords',who);
+        const best=(await tx.get(record)).data()?.best??0;
+        const maximum=Math.max(previous?.streak??0,streak);
         const result={day,choice,streak};
         online();
         tx.set(target,result);
+        if(maximum>best)tx.set(record,{best:maximum});
         if(streak>0)tx.set(standing,{day,streak});
         else tx.delete(standing);
         return result;

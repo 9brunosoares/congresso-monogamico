@@ -40,6 +40,7 @@ export function openMember(id,api,who,photos,attach,onLogout) {
   const view=attach(panel(name(id),`<div class="lc-member">
     <div class="lc-member-head">${picture(id,photos[id])}<div><small>LARICA SOCIAL CLUB</small>
     ${mine?'<button type="button" data-edit-member disabled>Editar perfil</button>':''}</div></div>
+    <dl><dt>Recorde de ofensiva</dt><dd data-best-streak>Carregando…</dd></dl>
     <div data-contact>Carregando perfil…</div>
     <div data-key></div><p role="status"></p>
     <h3>Rolês confirmados</h3><div data-outings>Consultando agenda…</div>
@@ -49,6 +50,10 @@ export function openMember(id,api,who,photos,attach,onLogout) {
   const error=e=>showError(status,e);
   let info,pix,keyReady=false;
   const enable=()=>{if(mine)find('[data-edit-member]').disabled=!info||!keyReady;};
+  const record=find('[data-best-streak]');
+  view.cleanup(api.dailyRecord(id,best=>{
+    record.textContent=best===1?'1 dia':best+' dias';
+  },()=>{record.textContent='Indisponível';}));
   view.cleanup(api.member(id,data=>{
     info=data;
     find('[data-contact]').innerHTML=`<dl>
