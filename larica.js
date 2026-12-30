@@ -3,7 +3,7 @@ import {validReportPhoto} from './report-photo.js';
 import {laricaData} from './larica-data.js?v=20261224a';
 import {plannerView} from './larica-agenda.js?v=20261219s';
 import {financeView} from './larica-finance.js?v=20261219m';
-import {chatView,rankingView} from './larica-social.js?v=20261219m';
+import {chatView,rankingView} from './larica-social.js?v=20261229a';
 import {gamesView} from './larica-games.js?v=20261219m';
 import {foundView} from './larica-found.js?v=20261219o';
 import {memoriesView} from './larica-memories.js?v=20261219m';

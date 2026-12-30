@@ -15,12 +15,12 @@ export function sortRanking(list,scroller,announcement,saveOrder) {
   function updateRanks() {
     movingRows().forEach((row,index)=>{
       row.querySelector('[data-rank-number]').textContent=`${index+1}º`;
-      const handle=row.querySelector('button');
+      const handle=row.querySelector('[data-rank-handle]');
       handle.setAttribute('aria-label',`Mover ${handle.dataset.name}, posição ${index+1}`);
     });
   }
   function announce(row,action) {
-    const name=row.querySelector('button').dataset.name;
+    const name=row.querySelector('[data-rank-handle]').dataset.name;
     announcement.textContent=`${name}, posição ${movingRows().indexOf(row)+1}. ${action}`;
   }
   function interpolate(move) {
@@ -51,7 +51,7 @@ export function sortRanking(list,scroller,announcement,saveOrder) {
     keyboard=undefined;
     if(!keep&&rows().indexOf(row)!==index)place(row,index);
     row.classList.remove('is-grabbed');
-    const handle=row.querySelector('button');
+    const handle=row.querySelector('[data-rank-handle]');
     handle.setAttribute('aria-pressed','false');
     handle.focus({preventScroll:true});
     if(keep)save();
@@ -97,7 +97,8 @@ export function sortRanking(list,scroller,announcement,saveOrder) {
 
   listen('pointerdown',event=>{
     const row=event.target.closest('[data-rank-row]');
-    const handle=row?.querySelector('button');
+    const handle=row?.querySelector('[data-rank-handle]');
+    if(event.target.closest('[data-member]'))return;
     if(!handle||handle.disabled||pointer||!event.isPrimary||event.button!==0)return;
     if(event.pointerType!=='mouse'&&!handle.contains(event.target))return;
     keyboardFinish(true);
@@ -159,7 +160,7 @@ export function sortRanking(list,scroller,announcement,saveOrder) {
     event.preventDefault();
     if(next<0||next>=current.length||next===index)return;
     place(row,next);
-    row.querySelector('button').focus({preventScroll:true});
+    row.querySelector('[data-rank-handle]').focus({preventScroll:true});
     row.scrollIntoView({block:'nearest'});
     announce(row,'');
   });

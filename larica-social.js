@@ -2,7 +2,7 @@ import {memberLink} from './larica-member.js?v=20261219m';
 import {CLUB_IDS,clubResults,clubScores} from './larica-model.js?v=20261209b';
 import {action,esc,formAction,name,showError,picture} from './larica-ui.js?v=20261209b';
 import {chatPollClosesAt,newPoll,openPoll,pollCard} from './larica-polls.js?v=20261219a';
-import {sortRanking} from './larica-ranking-sort.js?v=20261214d';
+import {sortRanking} from './larica-ranking-sort.js?v=20261229a';
 
 export function chatView(container,api,scroller,who,attach) {
   container.innerHTML=`<h2>Chat anônimo</h2><button type="button" data-older hidden>Ver mensagens anteriores</button>
